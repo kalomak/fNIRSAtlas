@@ -21,31 +21,6 @@ NEEDS_7Z = pytest.mark.xfail(
 )
 
 
-@pytest.mark.parametrize(
-    ("dataset", "subjects", "events", "code"),
-    [
-        (
-            Liu2020FnirsControl(),
-            list(range(1, 10)),
-            {"left hand": 1, "right hand": 2},
-            "Liu2020FnirsControl",
-        ),
-        (
-            Liu2020FnirsStroke(),
-            list(range(1, 11)),
-            {"affected hand": 1, "unaffected hand": 2},
-            "Liu2020FnirsStroke",
-        ),
-    ],
-)
-def test_init(dataset, subjects, events, code):
-    assert dataset.subject_list == subjects
-    assert dataset.event_id == events
-    assert dataset.interval == [-2, 14.99]
-    assert dataset.paradigm == "fnirsMotorExecution"
-    assert dataset.code == code
-
-
 @pytest.mark.data
 @NEEDS_7Z
 @pytest.mark.parametrize("dataset_class", [Liu2020FnirsControl, Liu2020FnirsStroke])

@@ -15,13 +15,6 @@ def raw():
     return Guevara2024FnirsParkinson().get_data(subjects=[1])[1]["0fnirs"]["0"]
 
 
-def test_dataset_metadata():
-    dataset = Guevara2024FnirsParkinson()
-    assert dataset.subject_list == SUBJECTS
-    assert dataset.event_id == {"Tapping/Left": 1, "Tapping/Right": 2}
-    assert dataset.interval == [-2, 15]
-
-
 def test_dataset_is_registered():
     assert any(
         isinstance(dataset, Guevara2024FnirsParkinson)

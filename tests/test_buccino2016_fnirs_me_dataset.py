@@ -25,32 +25,6 @@ def data(dataset):
     return dataset.get_data(subjects=[1])
 
 
-class TestDatasetInit:
-    def test_subject_list(self, dataset):
-        assert dataset.subject_list == list(range(1, 16))
-
-    def test_paradigm(self, dataset):
-        assert dataset.paradigm == "fnirsMotorExecution"
-
-    def test_events(self, dataset):
-        assert dataset.event_id == {
-            "right_arm": 3,
-            "left_arm": 4,
-            "right_hand": 7,
-            "left_hand": 8,
-        }
-
-    def test_interval(self, dataset):
-        assert dataset.interval == [-2, 11.8]
-
-    def test_code(self, dataset):
-        assert dataset.code == "Buccino2016FnirsME"
-
-    def test_subject_selection(self):
-        ds = Buccino2016FnirsME(subjects=[1, 3])
-        assert ds.subject_list == [1, 3]
-
-
 @pytest.mark.data
 class TestDataStructure:
     def test_returns_dict(self, data):

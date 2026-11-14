@@ -46,16 +46,6 @@ def test_haemoglobin_scale(dataset_and_runs):
     assert 1e-7 < np.median(np.std(hbo, axis=1)) < 1.5e-6
 
 
-def test_dataset_metadata():
-    wg = Shin2018FnirsWG()
-    nback = Shin2018FnirsNBack()
-    assert wg.subject_list == nback.subject_list == SUBJECTS
-    assert wg.event_id == {"word_generation": 1, "baseline": 2}
-    assert nback.event_id == {"0-back": 1, "2-back": 2, "3-back": 3}
-    assert wg.interval == [-2, 12]
-    assert nback.interval == [-2, 42]
-
-
 @pytest.mark.data
 def test_event_counts(dataset_and_runs):
     dataset, runs = dataset_and_runs

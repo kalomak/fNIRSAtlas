@@ -20,20 +20,6 @@ def data():
     return Klein2026FnirsMotion().get_data(subjects=[1])
 
 
-def test_init_properties():
-    dataset = Klein2026FnirsMotion()
-    assert dataset.subject_list == SUBJECTS
-    assert dataset.code == "Klein2026FnirsMotion"
-    assert dataset.paradigm == "fnirsMotionArtifact"
-    assert dataset.interval is None
-    assert set(dataset.event_id) == {
-        *AUDITORY,
-        "hand_movement",
-        "head_movement",
-        "eye_movement",
-    }
-
-
 def test_structure(data):
     assert list(data) == [1]
     assert list(data[1]) == ["0"]

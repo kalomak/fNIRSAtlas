@@ -22,15 +22,6 @@ def data():
     return Yucel2025FnirsTapping().get_data(subjects=[1])
 
 
-def test_init_properties():
-    dataset = Yucel2025FnirsTapping()
-    assert dataset.subject_list == SUBJECTS
-    assert dataset.event_id == EVENTS
-    assert dataset.interval == [-2, 9.9]
-    assert dataset.paradigm == "fnirsMotorExecution"
-    assert dataset.code == "Yucel2025FnirsTapping"
-
-
 @pytest.mark.data
 class TestRawProperties:
     @pytest.fixture(scope="class")

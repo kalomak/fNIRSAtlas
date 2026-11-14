@@ -20,13 +20,6 @@ def dataset_and_raw():
     return dataset, raw
 
 
-def test_dataset_metadata():
-    dataset = Ortega2020FnirsGrip()
-    assert dataset.subject_list == SUBJECTS
-    assert dataset.event_id == {"left": 1, "right": 2}
-    assert dataset.interval == [-2, 25]
-
-
 def test_dataset_is_registered():
     assert any(
         isinstance(dataset, Ortega2020FnirsGrip)

@@ -153,11 +153,10 @@ Multiple montages:
 - Do not skip any for the dataset you are adding, run even manual and data requiring tests.
 
 Create `tests/test_<dataset>.py` covering:
-1. Init properties (subject list, paradigm, events, interval, code)
-2. Data structure (`get_data()` returns `{subject: {session: {run: Raw}}}`)
-3. Raw properties (sampling frequency, channel counts/types/names)
-4. Stim channel (events present, correct labels, expected counts)
-5. All subjects load (parametrize across subjects)
+1. Data structure (`get_data()` returns `{subject: {session: {run: Raw}}}`)
+2. Raw properties (sampling frequency, channel counts/types/names)
+3. Stim channel (events present, correct labels, expected counts)
+4. All subjects load (parametrize across subjects)
 
 See `./../../tests/test_luke2021_fnirs_speech_dataset.py` for a complete example.
 

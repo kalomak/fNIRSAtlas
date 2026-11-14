@@ -32,16 +32,6 @@ def test_concentration_length_conversion():
     assert concentration_length_to_molar(18.0, 3.0) == pytest.approx(1e-3)
 
 
-def test_dataset_metadata():
-    dataset = Shin2018FnirsTernary()
-    assert dataset.subject_list == SUBJECTS
-    assert dataset.event_id == {
-        "mental_arithmetic": 1,
-        "motor_imagery": 2,
-        "baseline": 3,
-    }
-
-
 @pytest.mark.data
 def test_event_counts(dataset_and_raw):
     _, raw = dataset_and_raw

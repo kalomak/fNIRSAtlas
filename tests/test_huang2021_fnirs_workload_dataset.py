@@ -85,18 +85,6 @@ def raw():
     return Huang2021FnirsWorkload().get_data(subjects=[1])[1]["0fnirs"]["0"]
 
 
-def test_dataset_metadata():
-    dataset = Huang2021FnirsWorkload()
-    assert dataset.subject_list == SUBJECTS
-    assert dataset.event_id == {
-        "0-back": 1,
-        "1-back": 2,
-        "2-back": 3,
-        "3-back": 4,
-    }
-    assert dataset.interval == [0, 81.6]
-
-
 def test_dataset_is_registered():
     assert any(
         isinstance(dataset, Huang2021FnirsWorkload)

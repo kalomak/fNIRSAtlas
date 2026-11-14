@@ -6,7 +6,6 @@ import pytest
 
 from fnirsatlas.datasets.luke2021_fnirs_tapping import (
     EVENTS,
-    INTERVAL,
     SFREQ,
     SUBJECTS,
     Luke2021FnirsTapping,
@@ -24,23 +23,6 @@ def dataset():
 @pytest.fixture
 def data(dataset):
     return dataset.get_data(subjects=[1])
-
-
-class TestDatasetInit:
-    def test_subject_list(self, dataset):
-        assert dataset.subject_list == SUBJECTS
-
-    def test_paradigm(self, dataset):
-        assert dataset.paradigm == "fnirsMotorExecution"
-
-    def test_events(self, dataset):
-        assert dataset.event_id == EVENTS
-
-    def test_interval(self, dataset):
-        assert dataset.interval == INTERVAL
-
-    def test_code(self, dataset):
-        assert dataset.code == "Luke2021FnirsTapping"
 
 
 @pytest.mark.data

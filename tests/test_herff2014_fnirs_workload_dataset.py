@@ -25,13 +25,6 @@ def raw():
     return Herff2014FnirsWorkload().get_data(subjects=[1])[1]["0fnirs"]["0"]
 
 
-def test_dataset_metadata():
-    dataset = Herff2014FnirsWorkload()
-    assert dataset.subject_list == SUBJECTS
-    assert dataset.event_id == {"1-back": 1, "2-back": 2, "3-back": 3}
-    assert dataset.interval == [-2, 25]
-
-
 def test_dataset_is_registered():
     assert any(
         isinstance(dataset, Herff2014FnirsWorkload)

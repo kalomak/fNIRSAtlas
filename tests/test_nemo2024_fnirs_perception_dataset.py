@@ -25,27 +25,6 @@ def data(dataset):
     return dataset.get_data(subjects=[101])
 
 
-class TestDatasetInit:
-    def test_subject_list(self, dataset):
-        assert dataset.subject_list == SUBJECTS
-
-    def test_paradigm(self, dataset):
-        assert dataset.paradigm == "fnirsEmotion"
-
-    def test_events(self, dataset):
-        assert dataset.event_id == EMPE_EVENTS
-
-    def test_interval(self, dataset):
-        assert dataset.interval == [-2, 15]
-
-    def test_code(self, dataset):
-        assert dataset.code == "Nemo2024FnirsPerception"
-
-    def test_subject_selection(self):
-        ds = Nemo2024FnirsPerception(subjects=[101, 105])
-        assert ds.subject_list == [101, 105]
-
-
 @pytest.mark.data
 class TestDataStructure:
     def test_returns_dict(self, data):

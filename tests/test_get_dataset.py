@@ -3,6 +3,7 @@
 import pytest
 
 import fnirsatlas
+from fnirsatlas.paradigms.fnirs import FNIRSClassification
 
 
 def test_list_datasets_names_exported_datasets():
@@ -18,3 +19,16 @@ def test_get_dataset_returns_named_dataset():
 def test_get_dataset_unknown_name_lists_datasets():
     with pytest.raises(ValueError, match="Bnci2014FnirsMA"):
         fnirsatlas.get_dataset("bnci")
+
+
+@pytest.mark.parametrize("name", fnirsatlas.list_datasets())
+def test_dataset_constructs(name):
+    dataset = fnirsatlas.get_dataset(name)
+    assert dataset.code == name
+
+    subjects = dataset.subject_list[:2]
+    assert fnirsatlas.get_dataset(name, subjects=subjects).subject_list == subjects
+
+    # Recording-only datasets have no epoch interval and are not classified.
+    is_recording_only = dataset.interval is None
+    assert FNIRSClassification().is_valid(dataset) != is_recording_only

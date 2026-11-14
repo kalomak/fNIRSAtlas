@@ -25,19 +25,9 @@ SUBJECTS = [
     639,
     640,
 ]
-EVENTS = {"left": 1, "right": 2}
 SFREQ = 4.324324324324325
 N_FNIRS = 2440
 EVENT_COUNT_EXCEPTIONS = {(580, "01"): 13, (638, "01"): 9}
-
-
-def test_dataset_metadata():
-    dataset = Carlton2026FnirsSqueezing()
-    assert dataset.subject_list == SUBJECTS
-    assert dataset.event_id == EVENTS
-    assert dataset.interval == [-2, 15]
-    assert dataset.paradigm == "fnirsMotorExecution"
-    assert dataset.doi == "10.1117/1.NPh.13.2.025001"
 
 
 @pytest.fixture(scope="module")

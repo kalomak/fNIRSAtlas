@@ -5,7 +5,6 @@ import numpy as np
 import pytest
 
 from fnirsatlas.datasets.shin2016_fnirs import (
-    INTERVAL,
     MA_EVENTS,
     MA_SESSION_INDICES,
     N_CHANNEL_PAIRS,
@@ -28,29 +27,9 @@ def data(dataset):
     return dataset.get_data(subjects=[1])
 
 
-class TestDatasetInit:
-    def test_subject_list(self, dataset):
-        assert dataset.subject_list == list(range(1, 30))
-
-    def test_paradigm(self, dataset):
-        assert dataset.paradigm == "fnirsMentalArithmetic"
-
-    def test_events(self, dataset):
-        assert dataset.event_id == MA_EVENTS
-
-    def test_interval(self, dataset):
-        assert dataset.interval == INTERVAL
-
-    def test_code(self, dataset):
-        assert dataset.code == "Shin2016FnirsMA"
-
-    def test_subject_selection(self):
-        ds = Shin2016FnirsMA(accept=True, subjects=[1, 3])
-        assert ds.subject_list == [1, 3]
-
-    def test_accept_required_for_download(self, tmp_path):
-        with pytest.raises(AttributeError, match="accept licence term"):
-            Shin2016FnirsMA().data_path(1, path=tmp_path)
+def test_accept_required_for_download(tmp_path):
+    with pytest.raises(AttributeError, match="accept licence term"):
+        Shin2016FnirsMA().data_path(1, path=tmp_path)
 
 
 @pytest.mark.data

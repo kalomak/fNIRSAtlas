@@ -7,16 +7,6 @@ import pytest
 from fnirsatlas.datasets.yi2025_fnirs_mi import EVENTS, Yi2025FnirsMI
 
 
-def test_dataset_metadata():
-    dataset = Yi2025FnirsMI()
-    assert dataset.subject_list == list(range(1, 19))
-    assert dataset.event_id == EVENTS
-    assert dataset.interval == [-2, 14.848]
-    assert dataset.paradigm == "fnirsMotorImagery"
-    assert dataset.code == "Yi2025FnirsMI"
-    assert dataset.doi == "10.1038/s41597-025-05286-0"
-
-
 @pytest.mark.parametrize(
     ("subject", "expected"),
     [

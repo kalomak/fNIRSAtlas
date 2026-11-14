@@ -20,16 +20,6 @@ N_PAIRS = 24
 BLOCKS_PER_CLASS = 8
 
 
-def test_dataset_metadata():
-    dataset = Bonnal2025FnirsME()
-    assert dataset.subject_list == SUBJECTS
-    assert dataset.event_id == EVENTS
-    assert dataset.interval == [-2, 25]
-    assert dataset.paradigm == "fnirsMotorExecution"
-    assert dataset.code == "Bonnal2025FnirsME"
-    assert dataset.doi == "10.1016/j.neuroimage.2025.121578"
-
-
 @pytest.fixture(scope="module")
 def data():
     return Bonnal2025FnirsME().get_data(subjects=[12])

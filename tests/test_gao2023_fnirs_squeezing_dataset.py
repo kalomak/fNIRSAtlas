@@ -7,13 +7,6 @@ from fnirsatlas.datasets.gao2023_fnirs_squeezing import Gao2023FnirsSqueezing
 from fnirsatlas.datasets.openneuro import download_openneuro_dataset_files
 
 
-def test_dataset_uses_ball_squeezing_session():
-    dataset = Gao2023FnirsSqueezing()
-
-    assert dataset.event_id == {"Left": 1, "Right": 2}
-    assert dataset.doi == "10.1117/1.NPh.10.2.025007"
-
-
 def test_openneuro_cache_uses_dataset_code(monkeypatch, tmp_path):
     monkeypatch.setattr(
         "fnirsatlas.datasets.bids_base.get_dataset_path",

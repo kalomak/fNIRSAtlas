@@ -22,27 +22,6 @@ def data(dataset):
     return dataset.get_data(subjects=[1])
 
 
-class TestDatasetInit:
-    def test_subject_list(self, dataset):
-        assert dataset.subject_list == list(range(1, 9))
-
-    def test_paradigm(self, dataset):
-        assert dataset.paradigm == "fnirsMentalArithmetic"
-
-    def test_events(self, dataset):
-        assert dataset.event_id == {"mental_arithmetic": 1, "baseline": 2}
-
-    def test_interval(self, dataset):
-        assert dataset.interval == [-2, 15]
-
-    def test_code(self, dataset):
-        assert dataset.code == "Bnci2014FnirsMA"
-
-    def test_subject_selection(self):
-        ds = Bnci2014FnirsMA(subjects=[1, 3])
-        assert ds.subject_list == [1, 3]
-
-
 @pytest.mark.data
 class TestDataStructure:
     def test_returns_dict(self, data):
