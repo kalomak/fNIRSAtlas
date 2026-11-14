@@ -13,6 +13,7 @@ from .datasets.buccino2016_fnirs_me import Buccino2016FnirsME
 from .datasets.carlton2026_fnirs_squeezing import Carlton2026FnirsSqueezing
 from .datasets.cockx2023_fnirs_me import Cockx2023FnirsME
 from .datasets.feng2026_fnirs_mi import Feng2026FnirsMI
+from .datasets.ferron2026_fnirs_anesthesia import Ferron2026FnirsAnesthesia
 from .datasets.gao2023_fnirs_squeezing import Gao2023FnirsSqueezing
 from .datasets.goldbeck2019_fnirs_rest import Goldbeck2019FnirsRest
 from .datasets.guerin2023_fnirs_me import Guerin2023FnirsME
@@ -104,6 +105,7 @@ __all__ = [
     "Emotion",
     "FNIRSClassification",
     "Feng2026FnirsMI",
+    "Ferron2026FnirsAnesthesia",
     "FingerTapping",
     "Gao2023FnirsSqueezing",
     "Goldbeck2019FnirsRest",

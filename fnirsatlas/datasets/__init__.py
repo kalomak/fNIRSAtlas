@@ -12,6 +12,7 @@ from .buccino2016_fnirs_me import Buccino2016FnirsME
 from .carlton2026_fnirs_squeezing import Carlton2026FnirsSqueezing
 from .cockx2023_fnirs_me import Cockx2023FnirsME
 from .feng2026_fnirs_mi import Feng2026FnirsMI
+from .ferron2026_fnirs_anesthesia import Ferron2026FnirsAnesthesia
 from .gao2023_fnirs_squeezing import Gao2023FnirsSqueezing
 from .goldbeck2019_fnirs_rest import Goldbeck2019FnirsRest
 from .guerin2023_fnirs_me import Guerin2023FnirsME
@@ -164,6 +165,7 @@ __all__ = [
     "Carlton2026FnirsSqueezing",
     "Cockx2023FnirsME",
     "Feng2026FnirsMI",
+    "Ferron2026FnirsAnesthesia",
     "Gao2023FnirsSqueezing",
     "Goldbeck2019FnirsRest",
     "Guerin2023FnirsME",
