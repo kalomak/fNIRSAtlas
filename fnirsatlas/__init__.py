@@ -55,6 +55,7 @@ from .pipelines.transformations import (
     ChannelMerger,
     ChannelSplitter,
     StandardScalerND,
+    TimeCropper,
     UnsqueezeLayer,
     WindowedFeatureExtractor,
 )
@@ -106,6 +107,7 @@ __all__ = [
     "Shin2018FnirsWG",
     "Shin2018bFnirsMA",
     "StandardScalerND",
+    "TimeCropper",
     "UnsqueezeLayer",
     "WindowedFeatureExtractor",
     "Yi2025FnirsMI",

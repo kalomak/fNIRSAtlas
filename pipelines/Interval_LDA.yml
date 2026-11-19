@@ -1,0 +1,21 @@
+name: Interval + LDA
+paradigms:
+  - FNIRSClassification
+pipeline:
+  - name: TimeCropper
+    from: fnirsatlas.pipelines
+    parameters:
+      interval: [7, 11]
+  - name: WindowedFeatureExtractor
+    from: fnirsatlas.pipelines
+    parameters:
+      n_windows: 1
+      features:
+        - mean
+  - name: StandardScalerND
+    from: fnirsatlas.pipelines
+  - name: LinearDiscriminantAnalysis
+    from: sklearn.discriminant_analysis
+    parameters:
+      solver: lsqr
+      shrinkage: auto

@@ -6,6 +6,7 @@ from fnirsatlas.pipelines import (
     ChannelMerger,
     ChannelSplitter,
     StandardScalerND,
+    TimeCropper,
     UnsqueezeLayer,
     WindowedFeatureExtractor,
 )
@@ -110,3 +111,13 @@ def test_channel_merger_flattens_the_chromophore_axis():
 def test_windowed_features_reject_a_flat_channel_axis():
     with pytest.raises(ValueError, match="4-dimensional"):
         WindowedFeatureExtractor().transform(np.zeros((4, 6, 20)))
+
+
+def test_time_cropper_keeps_the_inclusive_interval():
+    X = np.arange(10, dtype=float).reshape(1, 1, 1, 10)
+
+    cropped = TimeCropper(interval=(2.0, 7.0), sfreq=1.0).fit_transform(X)
+
+    np.testing.assert_array_equal(cropped[0, 0, 0], np.arange(2, 8))
+    with pytest.raises(ValueError, match="interval"):
+        TimeCropper(interval=(2.0, 10.0), sfreq=1.0).transform(X)

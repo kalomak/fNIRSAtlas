@@ -5,6 +5,7 @@ from .transformations import (
     ChannelMerger,
     ChannelSplitter,
     StandardScalerND,
+    TimeCropper,
     UnsqueezeLayer,
     WindowedFeatureExtractor,
 )
@@ -14,6 +15,7 @@ __all__ = [
     "ChannelMerger",
     "ChannelSplitter",
     "StandardScalerND",
+    "TimeCropper",
     "UnsqueezeLayer",
     "WindowedFeatureExtractor",
 ]

@@ -43,6 +43,7 @@ Transformations
    :template: class.rst
 
    WindowedFeatureExtractor
+   TimeCropper
    StandardScalerND
    ChannelSplitter
    UnsqueezeLayer

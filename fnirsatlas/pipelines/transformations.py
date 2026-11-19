@@ -117,6 +117,43 @@ class StandardScalerND(TransformerMixin, BaseEstimator):
         return (X - self.means_) / (self.stds_ + 1e-8)
 
 
+class TimeCropper(TransformerMixin, BaseEstimator):
+    """Keep the samples inside a time interval.
+
+    Parameters
+    ----------
+    interval : tuple of float
+        Inclusive ``(start, end)`` in seconds from the first sample. With the
+        default paradigm ``tmin=0``, the first sample is the event onset.
+    sfreq : float
+        Sampling frequency in Hz (default 5.0, the paradigm default).
+
+    Notes
+    -----
+    Crops the last axis, so any input ending in timepoints works, e.g.
+    ``(trials, chromophores, channels, timepoints)``.
+    """
+
+    def __init__(self, interval, sfreq=5.0):
+        self.interval = interval
+        self.sfreq = sfreq
+
+    def fit(self, X, y=None):
+        """Return the stateless fitted transformer."""
+        return self
+
+    def transform(self, X):
+        """Return ``X`` cropped to the interval."""
+        start, end = (round(t * self.sfreq) for t in self.interval)
+        n_time = X.shape[-1]
+        if not 0 <= start <= end < n_time:
+            raise ValueError(
+                f"interval {self.interval} at sfreq={self.sfreq} does not fit "
+                f"in {n_time} timepoints"
+            )
+        return X[..., start : end + 1]
+
+
 class ChannelSplitter(TransformerMixin, BaseEstimator):
     """Split fNIRS channels into a channel-type dimension.
 

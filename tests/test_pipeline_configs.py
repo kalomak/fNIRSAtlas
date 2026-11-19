@@ -11,6 +11,7 @@ from fnirsatlas.benchmark import load_pipeline_file
 PIPELINE_DIR = Path(__file__).resolve().parents[1] / "pipelines"
 ARRAY_PIPELINES = {
     "Windowed_LogReg.yml": "Windowed + LogReg",
+    "Interval_LDA.yml": "Interval + LDA",
     "Windowed_PCA_LDA.yml": "Windowed + PCA + LDA",
     "Windowed_RF.yml": "Windowed + Random Forest",
     "Windowed_RBF_SVM.yml": "Windowed + SVM-RBF",
@@ -23,7 +24,7 @@ OPTIONAL_IMPORTS = {"multirockethydra.py": "aeon"}
 
 def _toy_data():
     """Return what a paradigm emits, and labels."""
-    X = np.random.default_rng(0).normal(size=(12, 2, 4, 40))
+    X = np.random.default_rng(0).normal(size=(12, 2, 4, 60))
     y = np.array(["left", "right"] * 6)
     return X, y
 
