@@ -13,7 +13,6 @@ combine the per-dataset results in a meta-analysis.
 
 from moabb.analysis import compute_dataset_statistics, find_significant_differences
 from moabb.analysis import plotting as moabb_plt
-from moabb.evaluations import CrossSubjectEvaluation
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.pipeline import make_pipeline
@@ -22,6 +21,7 @@ from sklearn.preprocessing import StandardScaler
 from fnirsatlas import (
     Bak2019FnirsTapping,
     Bnci2014FnirsMA,
+    CrossSubjectEvaluation,
     FNIRSClassification,
     Gao2023FnirsSqueezing,
     Luke2021FnirsTapping,

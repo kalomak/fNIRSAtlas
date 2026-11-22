@@ -13,12 +13,11 @@ Requires the ``dl`` extra.
 #
 # License: MIT
 
-from moabb.evaluations import WithinSessionEvaluation
 from sklearn.pipeline import make_pipeline
 from torch import nn
 from torch.optim.lr_scheduler import StepLR
 
-from fnirsatlas import Bnci2014FnirsMA, FNIRSClassification
+from fnirsatlas import Bnci2014FnirsMA, FNIRSClassification, WithinSessionEvaluation
 from fnirsatlas.pipelines import StandardScalerND
 from fnirsatlas.pipelines.dl import FNIRSClassifier
 

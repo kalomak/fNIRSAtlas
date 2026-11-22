@@ -10,11 +10,6 @@ import pandas as pd
 import yaml
 from mne import get_config
 from moabb.analysis import analyze
-from moabb.evaluations import (
-    CrossSessionEvaluation,
-    CrossSubjectEvaluation,
-    WithinSessionEvaluation,
-)
 from moabb.pipelines.utils import (
     generate_paradigms,
     generate_param_grid,
@@ -22,6 +17,12 @@ from moabb.pipelines.utils import (
 )
 
 from fnirsatlas import __version__, datasets
+from fnirsatlas.evaluations import (
+    CrossSessionEvaluation,
+    CrossSubjectEvaluation,
+    WithinSessionEvaluation,
+    evaluable_datasets,
+)
 from fnirsatlas.paradigms import (
     Emotion,
     FingerTapping,
@@ -259,12 +260,16 @@ def fnirs_benchmark(
             log.warning("No datasets selected for %s", paradigm_name)
             continue
         for evaluation_name in evaluation_names:
+            evaluation_class = EVALUATIONS[evaluation_name]
+            evaluable = evaluable_datasets(selected, evaluation_class)
+            if not evaluable:
+                continue
             frames.append(
                 _run_evaluation(
-                    EVALUATIONS[evaluation_name],
+                    evaluation_class,
                     paradigm,
                     paradigm_name,
-                    selected,
+                    evaluable,
                     pipelines_by_paradigm[paradigm_name],
                     param_grid,
                     evaluation_name,

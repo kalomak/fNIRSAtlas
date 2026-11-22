@@ -58,10 +58,9 @@ uninstantiated PyTorch module class to
 {class}`fnirsatlas.pipelines.dl.FNIRSClassifier`:
 
 ```python
-from moabb.evaluations import WithinSessionEvaluation
 from sklearn.pipeline import make_pipeline
 
-from fnirsatlas import Bnci2014FnirsMA, FNIRSClassification
+from fnirsatlas import Bnci2014FnirsMA, FNIRSClassification, WithinSessionEvaluation
 from fnirsatlas.pipelines import StandardScalerND
 from fnirsatlas.pipelines.dl import EEGNet, FNIRSClassifier
 
@@ -111,9 +110,8 @@ Its sklearn-compatible estimators can also be passed directly to MOABB:
 ```python
 from braindecode import EEGClassifier
 from braindecode.models import EEGNet
-from moabb.evaluations import WithinSessionEvaluation
 
-from fnirsatlas import Bnci2014FnirsMA, FNIRSClassification
+from fnirsatlas import Bnci2014FnirsMA, FNIRSClassification, WithinSessionEvaluation
 
 
 classifier = EEGClassifier(module=EEGNet, max_epochs=20, train_split=None)

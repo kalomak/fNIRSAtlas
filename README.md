@@ -38,12 +38,16 @@ uv sync --all-extras
 ### Run a benchmark
 
 ```python
-from moabb.evaluations import CrossSubjectEvaluation
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from fnirsatlas import Bnci2014FnirsMA, FNIRSClassification, WindowedFeatureExtractor
+from fnirsatlas import (
+    Bnci2014FnirsMA,
+    CrossSubjectEvaluation,
+    FNIRSClassification,
+    WindowedFeatureExtractor,
+)
 
 evaluation = CrossSubjectEvaluation(
     paradigm=FNIRSClassification(), datasets=[Bnci2014FnirsMA()]

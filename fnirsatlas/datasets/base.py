@@ -52,6 +52,9 @@ class BaseFNIRSDataset(BaseDataset, metaclass=MetaclassFNIRSDataset):
     # Preprocessing options this dataset replaces, e.g. a device-specific
     # short_channel_threshold. See fnirsatlas.paradigms.fnirs.PREPROCESSING.
     preprocessing_options: ClassVar = {}
+    # Evaluations this dataset is left out of, as {evaluation class: reason},
+    # with classes from fnirsatlas.evaluations.
+    skip_evaluations: ClassVar = {}
     # Optional mapping from source annotation labels to canonical event names.
     _annotation_rename_map = None
     _FNIRS_COIL_TYPES: ClassVar = {

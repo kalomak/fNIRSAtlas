@@ -41,6 +41,11 @@ from .datasets.shin2018b_fnirs_ma import Shin2018bFnirsMA
 from .datasets.yi2025_fnirs_mi import Yi2025FnirsMI
 from .datasets.yucel2025_fnirs import Yucel2025FnirsRest, Yucel2025FnirsSqueezing
 from .datasets.yucel2025_fnirs_tapping import Yucel2025FnirsTapping
+from .evaluations import (
+    CrossSessionEvaluation,
+    CrossSubjectEvaluation,
+    WithinSessionEvaluation,
+)
 from .paradigms.fnirs import (
     BaseFNIRS,
     Emotion,
@@ -70,6 +75,8 @@ __all__ = [
     "ChannelMerger",
     "ChannelSplitter",
     "Cockx2023FnirsME",
+    "CrossSessionEvaluation",
+    "CrossSubjectEvaluation",
     "Emotion",
     "FNIRSClassification",
     "FingerTapping",
@@ -110,6 +117,7 @@ __all__ = [
     "TimeCropper",
     "UnsqueezeLayer",
     "WindowedFeatureExtractor",
+    "WithinSessionEvaluation",
     "Yi2025FnirsMI",
     "Yucel2025FnirsRest",
     "Yucel2025FnirsSqueezing",

@@ -15,10 +15,9 @@ Requires the ``braindecode`` extra.
 
 from braindecode import EEGClassifier
 from braindecode.models import EEGNet
-from moabb.evaluations import CrossSessionEvaluation
 from sklearn.pipeline import make_pipeline
 
-from fnirsatlas import Bnci2014FnirsMA, FNIRSClassification
+from fnirsatlas import Bnci2014FnirsMA, CrossSessionEvaluation, FNIRSClassification
 from fnirsatlas.pipelines import ChannelMerger
 
 # %%

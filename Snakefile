@@ -3,11 +3,13 @@
 from pathlib import Path
 
 from fnirsatlas.benchmark import (
+    EVALUATIONS as EVALUATION_CLASSES,
     PARADIGMS,
     load_pipeline_file,
     results_dir,
     select_datasets,
 )
+from fnirsatlas.evaluations import evaluable_datasets
 from fnirsatlas.results import result_path
 
 
@@ -43,9 +45,8 @@ def _pipeline_paradigms(pipeline, path):
 
 
 def _paradigm_datasets(paradigm):
-    """Dataset codes of one paradigm, limited to the configured selection."""
-    selected = select_datasets(PARADIGMS[paradigm](), config.get("datasets"))
-    return [dataset.code for dataset in selected]
+    """Datasets of one paradigm, limited to the configured selection."""
+    return select_datasets(PARADIGMS[paradigm](), config.get("datasets"))
 
 
 PIPELINE_PARADIGMS = {
@@ -56,23 +57,26 @@ PARADIGM_DATASETS = {
     for paradigms in PIPELINE_PARADIGMS.values()
     for paradigm in paradigms
 }
-if unknown := set(config.get("datasets") or ()) - {
-    code for codes in PARADIGM_DATASETS.values() for code in codes
-}:
+DATASET_CODES = {
+    dataset.code for datasets in PARADIGM_DATASETS.values() for dataset in datasets
+}
+if unknown := set(config.get("datasets") or ()) - DATASET_CODES:
     raise ValueError(f"Datasets in no selected paradigm: {sorted(unknown)}")
 
 CELL_FILES = [
     CELL.format(
         paradigm=paradigm,
         evaluation=evaluation,
-        dataset=dataset,
+        dataset=dataset.code,
         pipeline=pipeline,
         seed=seed,
     )
     for pipeline, paradigms in PIPELINE_PARADIGMS.items()
     for paradigm in paradigms
-    for dataset in PARADIGM_DATASETS[paradigm]
     for evaluation in EVALUATIONS
+    for dataset in evaluable_datasets(
+        PARADIGM_DATASETS[paradigm], EVALUATION_CLASSES[evaluation]
+    )
     for seed in SEEDS
 ]
 if not CELL_FILES:
@@ -82,7 +86,7 @@ if not CELL_FILES:
 wildcard_constraints:
     paradigm="|".join(PARADIGM_DATASETS),
     evaluation="|".join(EVALUATIONS),
-    dataset="|".join({code for codes in PARADIGM_DATASETS.values() for code in codes}),
+    dataset="|".join(DATASET_CODES),
     pipeline="|".join(PIPELINES),
     seed=r"\d+",
 
