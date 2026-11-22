@@ -5,7 +5,8 @@ Always use same word when referring to the same concept, in docs and in code.
 ## Data
 
 - **Subject**: one participant, an integer id in `dataset.subject_list`.
-- **Session**: one visit of a subject. Keys of `dataset.get_data()[subject]`.
+- **Session**: recordings of a subject on one day without removing the cap.
+  Keys of `dataset.get_data()[subject]`.
 - **Run**: one continuous recording within a session, one MNE `Raw`. Keys of
   `dataset.get_data()[subject][session]`. Written `subject/session/run`, e.g.
   `27/0/4silence`.
