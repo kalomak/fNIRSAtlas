@@ -147,6 +147,13 @@ Multiple montages:
 - Across subjects or runs: one dataset class per montage. MOABB stacks all subjects into one array. See `Liu2020Fnirs*`.
 - Within the same run: check whether merging is possible.
 
+### Skipped evaluations
+
+If an evaluation is not suitable for the dataset, e.g.,
+- not enough trials for within-session evaluation,
+- classes would be confounded with other factors in the eval, like one class per run in within-session,
+you can set `skip_evaluations = {Evaluation: "reason"}` (see `Lewis2024FnirsNBack`).
+
 ## 4. Test
 
 - Use real data for testing.

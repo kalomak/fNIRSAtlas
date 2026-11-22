@@ -26,6 +26,7 @@ from .datasets.klein2026_fnirs_motion import Klein2026FnirsMotion
 from .datasets.klinkhammer2026_fnirs_me import Klinkhammer2026FnirsME
 from .datasets.lee2019_fnirs_grasp import Lee2019FnirsGrasp
 from .datasets.lee2022_fnirs_mi import Lee2022FnirsMI
+from .datasets.lewis2024_fnirs_nback import Lewis2024FnirsNBack, Lewis2024FnirsNBackRest
 from .datasets.li2020_fnirs_mirror import Li2020FnirsMirror
 from .datasets.liu2020_fnirs import Liu2020FnirsControl, Liu2020FnirsStroke
 from .datasets.luhmann2020_fnirs import (
@@ -119,6 +120,8 @@ __all__ = [
     "Klinkhammer2026FnirsME",
     "Lee2019FnirsGrasp",
     "Lee2022FnirsMI",
+    "Lewis2024FnirsNBack",
+    "Lewis2024FnirsNBackRest",
     "Li2020FnirsMirror",
     "Liu2020FnirsControl",
     "Liu2020FnirsStroke",

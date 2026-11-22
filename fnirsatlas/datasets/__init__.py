@@ -25,6 +25,7 @@ from .klein2026_fnirs_motion import Klein2026FnirsMotion
 from .klinkhammer2026_fnirs_me import Klinkhammer2026FnirsME
 from .lee2019_fnirs_grasp import Lee2019FnirsGrasp
 from .lee2022_fnirs_mi import Lee2022FnirsMI
+from .lewis2024_fnirs_nback import Lewis2024FnirsNBack, Lewis2024FnirsNBackRest
 from .li2020_fnirs_mirror import Li2020FnirsMirror
 from .liu2020_fnirs import Liu2020FnirsControl, Liu2020FnirsStroke
 from .luhmann2020_fnirs import Luhmann2020FnirsFrontoparietal, Luhmann2020FnirsOccipital
@@ -78,6 +79,8 @@ BENCHMARK_DATASETS = (
     Klinkhammer2026FnirsME,
     Lee2019FnirsGrasp,
     Lee2022FnirsMI,
+    Lewis2024FnirsNBack,
+    Lewis2024FnirsNBackRest,
     Li2020FnirsMirror,
     Luke2021FnirsTapping,
     Luke2021FnirsSpeech,
@@ -178,6 +181,8 @@ __all__ = [
     "Klinkhammer2026FnirsME",
     "Lee2019FnirsGrasp",
     "Lee2022FnirsMI",
+    "Lewis2024FnirsNBack",
+    "Lewis2024FnirsNBackRest",
     "Li2020FnirsMirror",
     "Liu2020FnirsControl",
     "Liu2020FnirsStroke",
