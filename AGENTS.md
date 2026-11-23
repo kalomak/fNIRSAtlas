@@ -11,7 +11,7 @@ Follows MOABB's pipeline pattern: **Dataset -> Paradigm -> Evaluation -> Pipelin
 
 ## Testing
 - Test desired behaviour, not implementation details.
-- Prefer real cached-data integration tests. Do not test hard-coded manifests or mocked helper outputs.
+- Do not test hard-coded manifests.
 
 ## Code style
 - Imports at the top if possible.

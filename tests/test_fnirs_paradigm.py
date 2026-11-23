@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 from sklearn.dummy import DummyClassifier
 from sklearn.metrics import check_scoring
+from synthetic import PreprocessingDataset
 
 from fnirsatlas import (
     Bak2019FnirsTapping,
@@ -24,7 +25,6 @@ from fnirsatlas import (
     Yi2025FnirsMI,
 )
 from fnirsatlas.datasets import BENCHMARK_DATASETS
-from fnirsatlas.datasets.base import BaseFNIRSDataset
 from fnirsatlas.datasets.preprocessing import interpolate_dist, interpolate_nearest
 from fnirsatlas.paradigms import epochs_to_array
 from fnirsatlas.paradigms.fnirs import DEFAULT_SCORING
@@ -133,69 +133,8 @@ def test_unknown_dataset_option_raises():
         FNIRSClassification().prepare_process(Dataset())
 
 
-class _SyntheticFnirs(BaseFNIRSDataset):
-    """Two subjects of the same recording, acquired at different sampling rates.
-
-    S1_D1 and S2_D2 are 3 cm long. S1_D1 hbo has a bad segment overlapping
-    only the first epoch, and a non-channel bad segment overlaps only the
-    second epoch. S3_D3 is a 1 cm short channel. With the default interval,
-    the first epoch starts 0.07 s after the recording start.
-    """
-
-    SFREQS: ClassVar = {1: 25.0, 2: 12.5}
-    ONSETS: ClassVar = [2.05, 60.0, 100.0]
-    PAIRS: ClassVar = {"S1_D1": 0.03, "S2_D2": 0.03, "S3_D3": 0.01}
-
-    def __init__(self, interval=(-1.98, 15)):
-        # The default start is off the sample grid at every rate used here.
-        super().__init__(
-            subjects=[1, 2],
-            sessions_per_subject=1,
-            events={"left": 1, "right": 2},
-            code="SyntheticFnirs",
-            interval=list(interval),
-            paradigm="fnirsMotorExecution",
-            return_all_modalities=True,
-        )
-
-    def _get_single_subject_data(self, subject):
-        sfreq = self.SFREQS[subject]
-        times = np.arange(int(150 * sfreq)) / sfreq
-        wave = np.sin(0.05 * 2 * np.pi * times) * 1e-6
-        ch_names = [f"{pair} {kind}" for pair in self.PAIRS for kind in ("hbo", "hbr")]
-        raw = self._make_raw(
-            data=np.vstack([wave * (scale + 1) for scale in range(len(ch_names))]),
-            ch_names=ch_names,
-            ch_types=[name.split()[1] for name in ch_names],
-            sfreq=sfreq,
-        )
-        for channel in raw.info["chs"]:
-            # midpoint, then the source and detector positions fNIRS needs
-            pair = channel["ch_name"].split()[0]
-            offset = 0.03 * list(self.PAIRS).index(pair) + 0.03
-            half_distance = self.PAIRS[pair] / 2
-            channel["loc"][:3] = (offset, 0.0, 0.0)
-            channel["loc"][3:6] = (offset - half_distance, 0.0, 0.0)
-            channel["loc"][6:9] = (offset + half_distance, 0.0, 0.0)
-        raw.set_annotations(
-            mne.Annotations(
-                onset=self.ONSETS,
-                duration=[6.0, 6.0, 6.0],
-                description=["left", "right", "left"],
-            )
-        )
-        raw.annotations.append(raw.first_time, 10.0, "BAD_test", [["S1_D1 hbo"]])
-        raw.annotations.append(raw.first_time + 70.0, 1.0, "BAD_block")
-        return self._single_run_session(self._standardize_raw(raw))
-
-    def data_path(
-        self, subject, path=None, force_update=False, update_path=None, verbose=None
-    ):
-        return []
-
-
 def test_epoch_length_does_not_depend_on_acquisition_rate():
-    dataset = _SyntheticFnirs()
+    dataset = PreprocessingDataset()
     paradigm = FNIRSClassification(preprocessing={"tddr": False})
 
     lengths = {
@@ -208,7 +147,7 @@ def test_epoch_length_does_not_depend_on_acquisition_rate():
 
 @pytest.mark.parametrize("subject", [1, 2])
 def test_epochs_keep_every_event_onset(subject):
-    dataset = _SyntheticFnirs()
+    dataset = PreprocessingDataset()
     paradigm = FNIRSClassification(preprocessing={"tddr": False})
 
     epochs = paradigm.get_data(dataset=dataset, subjects=[subject], return_epochs=True)[
@@ -222,7 +161,7 @@ def test_epochs_keep_every_event_onset(subject):
 
 def test_short_channels_are_removed():
     epochs = FNIRSClassification(preprocessing={"tddr": False}).get_data(
-        dataset=_SyntheticFnirs(), subjects=[1], return_epochs=True
+        dataset=PreprocessingDataset(), subjects=[1], return_epochs=True
     )[0]
 
     assert not any(name.startswith("S3_D3") for name in epochs.ch_names)
@@ -230,7 +169,7 @@ def test_short_channels_are_removed():
 
 @pytest.mark.parametrize("method", [interpolate_nearest, interpolate_dist])
 def test_bad_segments_are_interpolated_only_in_overlapping_epochs(method):
-    dataset = _SyntheticFnirs()
+    dataset = PreprocessingDataset()
     paradigm = FNIRSClassification(
         resample=None, preprocessing={"tddr": False, "interpolate_bads": method}
     )
@@ -245,8 +184,8 @@ def test_bad_segments_are_interpolated_only_in_overlapping_epochs(method):
         assert not np.allclose(interpolated[1:], source[1:])
 
 
-class _SyntheticFnirsAllBad(_SyntheticFnirs):
-    """``_SyntheticFnirs`` with every long channel bad for 1 s of the third epoch."""
+class _PreprocessingAllBad(PreprocessingDataset):
+    """``PreprocessingDataset`` with every long channel bad for 1 s of the third epoch."""
 
     def _get_single_subject_data(self, subject):
         data = super()._get_single_subject_data(subject)
@@ -260,13 +199,13 @@ class _SyntheticFnirsAllBad(_SyntheticFnirs):
 @pytest.mark.parametrize(
     ("dataset", "reject", "max_bad_fraction", "events"),
     [
-        (_SyntheticFnirs, False, 0.5, [1, 2, 1]),
+        (PreprocessingDataset, False, 0.5, [1, 2, 1]),
         # BAD_block overlaps the second epoch.
-        (_SyntheticFnirs, True, 0.5, [1, 1]),
+        (PreprocessingDataset, True, 0.5, [1, 1]),
         # BAD_test marks S1_D1, half of the long channels, in the first epoch.
-        (_SyntheticFnirs, False, 0.4, [2, 1]),
+        (PreprocessingDataset, False, 0.4, [2, 1]),
         # Nothing is left to interpolate from in the third epoch.
-        (_SyntheticFnirsAllBad, False, 0.5, [1, 2]),
+        (_PreprocessingAllBad, False, 0.5, [1, 2]),
     ],
 )
 def test_bad_annotations_drop_epochs(dataset, reject, max_bad_fraction, events):
@@ -282,8 +221,8 @@ def test_bad_annotations_drop_epochs(dataset, reject, max_bad_fraction, events):
     assert epochs.events[:, 2].tolist() == events
 
 
-class _SyntheticFnirsBadSubject(_SyntheticFnirs):
-    """``_SyntheticFnirs`` with S2_D2, half of the long channels, bad in subject 1."""
+class _PreprocessingBadSubject(PreprocessingDataset):
+    """``PreprocessingDataset`` with S2_D2, half of the long channels, bad in subject 1."""
 
     def _get_single_subject_data(self, subject):
         data = super()._get_single_subject_data(subject)
@@ -299,7 +238,7 @@ def test_run_without_epochs_is_skipped(return_epochs):
     )
 
     *_, metadata = paradigm.get_data(
-        dataset=_SyntheticFnirsBadSubject(),
+        dataset=_PreprocessingBadSubject(),
         subjects=[1, 2],
         return_epochs=return_epochs,
     )
@@ -310,7 +249,7 @@ def test_run_without_epochs_is_skipped(return_epochs):
 
 def test_epochs_end_on_last_sample_when_interval_is_off_the_sample_grid():
     # 12.9 s is not a multiple of the 0.2 s sample spacing at 5 Hz.
-    dataset = _SyntheticFnirs(interval=(-2, 12.9))
+    dataset = PreprocessingDataset(interval=(-2, 12.9))
     paradigm = FNIRSClassification(resample=5.0, preprocessing={"tddr": False})
     epochs = paradigm.get_data(dataset=dataset, subjects=[1], return_epochs=True)[0]
     assert np.isclose(epochs.tmax, 12.8)
@@ -322,7 +261,9 @@ def test_epoch_window_is_event_time_with_prestimulus_baseline(interval):
         resample=5.0, tmin=interval[0], tmax=10, preprocessing={"tddr": False}
     )
     epochs = paradigm.get_data(
-        dataset=_SyntheticFnirs(interval=interval), subjects=[1], return_epochs=True
+        dataset=PreprocessingDataset(interval=interval),
+        subjects=[1],
+        return_epochs=True,
     )[0]
     assert np.isclose(epochs.tmin, interval[0], atol=0.1)
     assert np.isclose(epochs.tmax, 10)
@@ -333,7 +274,7 @@ def test_epoch_window_is_event_time_with_prestimulus_baseline(interval):
 
 @pytest.mark.parametrize("window", [{"tmin": -3}, {"tmax": 20}])
 def test_window_outside_dataset_interval_is_invalid(window, caplog):
-    dataset = _SyntheticFnirs(interval=(-1.98, 15))
+    dataset = PreprocessingDataset(interval=(-1.98, 15))
     paradigm = FNIRSClassification(**window)
     assert not paradigm.is_valid(dataset)
     assert "interval" in caplog.text
@@ -421,7 +362,7 @@ def test_scorer_overrides_default_scoring():
 
 def test_paradigm_returns_a_chromophore_axis():
     """Arrays carry hbo and hbr in their own dimension, ordered by type."""
-    dataset = _SyntheticFnirs()
+    dataset = PreprocessingDataset()
 
     X = FNIRSClassification(preprocessing={"tddr": False}).get_data(
         dataset=dataset, subjects=[1]
