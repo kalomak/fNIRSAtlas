@@ -31,7 +31,7 @@ def test_model_pipeline_fits(filename, name, n_times):
     (config,) = load_pipeline_file(path)
     assert config["name"] == name
     pipeline = clone(config["pipeline"]).set_params(
-        fnirsclassifier__max_epochs=1,
+        fnirsclassifier__max_epochs=20,
         fnirsclassifier__batch_size=2,
         fnirsclassifier__device="cpu",
     )
@@ -46,6 +46,10 @@ def test_model_pipeline_fits(filename, name, n_times):
     pipeline.fit(X, labels)
     probabilities = pipeline.predict_proba(X)
 
+    classifier = pipeline[-1]
+    assert classifier.optimizer_.param_groups[0]["lr"] == pytest.approx(
+        classifier.lr / 2
+    )
     assert X.shape == (5, 2, 4, n_times)
     assert probabilities.shape == (5, 3)
     assert np.isfinite(probabilities).all()
