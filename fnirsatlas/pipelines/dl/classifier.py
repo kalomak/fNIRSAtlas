@@ -110,6 +110,12 @@ class FNIRSClassifier(ClassifierMixin, BaseEstimator):
 
     def fit(self, X, y=None):
         """Fit a fresh module and return this estimator."""
+        X, encoded_y = self._initialize(X, y)
+        self._train(X, encoded_y, self.max_epochs)
+        return self
+
+    def _initialize(self, X, y):
+        """Build a fresh module, optimizer and scheduler for ``X`` and ``y``."""
         self._clear_fitted_state()
         X, epoch_y = self._prepare_X(X, fitting=True)
         if y is None:
@@ -129,9 +135,7 @@ class FNIRSClassifier(ClassifierMixin, BaseEstimator):
         self.criterion_ = self.criterion(**self._component_params("criterion")).to(
             self.device_
         )
-        optimizer_params = self._component_params("optimizer")
-        optimizer_params.setdefault("lr", self.lr)
-        self.optimizer_ = self.optimizer(self.module_.parameters(), **optimizer_params)
+        self.optimizer_ = self._build_optimizer(self.lr)
         scheduler_params = self._component_params("scheduler")
         if self.scheduler is None and scheduler_params:
             raise ValueError("scheduler__ parameters require a scheduler")
@@ -140,14 +144,56 @@ class FNIRSClassifier(ClassifierMixin, BaseEstimator):
             if self.scheduler is None
             else self.scheduler(self.optimizer_, **scheduler_params)
         )
+        self.input_shape_ = X.shape[1:]
+        self.n_features_in_ = int(np.prod(X.shape[1:]))
+        return X, encoded_y
+
+    def partial_fit(self, X, y, *, lr=None, max_epochs=None):
+        """Continue training the module on new trials.
+
+        Training uses a new optimizer and no scheduler. An unfitted classifier
+        first builds a fresh module with the classes of ``y``. A fitted one
+        requires labels among the classes seen in ``fit``.
+
+        Parameters
+        ----------
+        X : array-like or mne.Epochs
+            Trials shaped like the ``fit`` input.
+        y : array-like
+            Labels, one per trial.
+        lr : float or None
+            Learning rate. ``None`` uses ``lr``.
+        max_epochs : int or None
+            Number of training epochs. ``None`` uses ``max_epochs``.
+        """
+        if hasattr(self, "module_"):
+            X, encoded_y = self._encode_new(X, y)
+        else:
+            X, encoded_y = self._initialize(X, y)
+        self.optimizer_ = self._build_optimizer(self.lr if lr is None else lr)
+        self.scheduler_ = None
+        self._train(X, encoded_y, self.max_epochs if max_epochs is None else max_epochs)
+        return self
+
+    def _encode_new(self, X, y):
+        X, _ = self._prepare_X(X)
+        y = np.asarray(y)
+        unseen = np.setdiff1d(y, self.classes_)
+        if len(unseen):
+            raise ValueError(f"y contains classes unseen in fit: {unseen}")
+        return X, np.searchsorted(self.classes_, y)
+
+    def _build_optimizer(self, lr):
+        optimizer_params = self._component_params("optimizer")
+        optimizer_params.setdefault("lr", lr)
+        return self.optimizer(self.module_.parameters(), **optimizer_params)
+
+    def _train(self, X, encoded_y, max_epochs):
         loader = self._loader(X, encoded_y, shuffle=True)
-        for _ in range(self.max_epochs):
+        for _ in range(max_epochs):
             self._train_epoch(loader)
             if self.scheduler_ is not None:
                 self.scheduler_.step()
-        self.input_shape_ = X.shape[1:]
-        self.n_features_in_ = int(np.prod(X.shape[1:]))
-        return self
 
     def _prepare_X(self, X, *, fitting=False):
         epoch_y = None

@@ -118,3 +118,23 @@ def test_classifier_fits_and_predicts_mne_epochs():
     assert fitted.metadata_.equals(metadata)
     assert fitted.info_["ch_names"] == epochs.ch_names
     assert fitted.predict(epochs).shape == (8,)
+
+
+def test_classifier_partial_fit_continues_from_fitted_weights():
+    rng = np.random.default_rng(0)
+    X, X_new = rng.normal(size=(8, 4, 16)), rng.normal(size=(6, 4, 16))
+    y, y_new = np.array(["left", "right"] * 4), np.array(["right"] * 6)
+    classifier = FNIRSClassifier(
+        module=TinyNet, max_epochs=1, batch_size=4, device="cpu", random_state=0
+    ).fit(X, y)
+    module = classifier.module_
+    before = [p.detach().clone() for p in module.parameters()]
+    classifier.partial_fit(X_new, y_new, lr=0.1, max_epochs=3)
+    assert classifier.module_ is module
+    assert classifier.optimizer_.param_groups[0]["lr"] == 0.1
+    assert any(not torch.equal(a, b) for a, b in zip(before, module.parameters()))
+    assert list(classifier.classes_) == ["left", "right"]
+    with pytest.raises(ValueError, match="unseen"):
+        classifier.partial_fit(X_new, np.array(["up"] * 6))
+    fresh = FNIRSClassifier(module=TinyNet, device="cpu").partial_fit(X, y)
+    assert fresh.predict(X).shape == (8,)
