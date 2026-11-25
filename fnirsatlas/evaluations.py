@@ -6,6 +6,8 @@ from moabb.datasets.base import BaseDataset
 from moabb.evaluations import base as moabb_base
 from moabb.evaluations import evaluations as moabb_evaluations
 
+from fnirsatlas.splitters import SkipSmallStratifiedKFold
+
 log = logging.getLogger(__name__)
 
 
@@ -49,7 +51,14 @@ class SkipEvaluationsMixin(moabb_base.BaseEvaluation):
 class WithinSessionEvaluation(
     SkipEvaluationsMixin, moabb_evaluations.WithinSessionEvaluation
 ):
-    """MOABB ``WithinSessionEvaluation`` respecting ``skip_evaluations``."""
+    """MOABB ``WithinSessionEvaluation`` respecting ``skip_evaluations``.
+
+    ``cv_class`` defaults to ``SkipSmallStratifiedKFold``, so a session with
+    fewer trials in a class than folds is skipped instead of failing.
+    """
+
+    def __init__(self, *args, cv_class=SkipSmallStratifiedKFold, **kwargs):
+        super().__init__(*args, cv_class=cv_class, **kwargs)
 
 
 class CrossSessionEvaluation(

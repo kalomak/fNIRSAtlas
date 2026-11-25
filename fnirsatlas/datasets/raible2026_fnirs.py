@@ -3,6 +3,7 @@
 import shutil
 from dataclasses import replace
 from pathlib import Path
+from typing import ClassVar
 
 from moabb.datasets import download as dl
 from moabb.datasets.metadata.schema import (
@@ -13,6 +14,7 @@ from moabb.datasets.metadata.schema import (
     ParticipantMetadata,
 )
 
+from ..evaluations import WithinSessionEvaluation
 from .bids_base import BaseBIDSFNIRSDataset, get_bids_cache_root
 from .metadata import FnirsAcquisitionMetadata
 from .utils import download_lock, extract_archive, merge_repeated_annotations
@@ -489,9 +491,8 @@ class Raible2026FnirsMusic(BaseBlockRaible2026Fnirs):
 
     Notes
     -----
-    Too few trials per class for within-session evaluation. Not loaded: run 1
-    of subject 52 (see ``EXCLUDED``). Missing from the source: run 1
-    of subject 57 and run 2 of subjects 23 and 57.
+    Not loaded: run 1 of subject 52 (see ``EXCLUDED``). Missing from the
+    source: run 1 of subject 57 and run 2 of subjects 23 and 57.
 
     References
     ----------
@@ -514,6 +515,9 @@ class Raible2026FnirsMusic(BaseBlockRaible2026Fnirs):
     )
     _bids_task = "music"
     _missing = MUSIC_MISSING
+    skip_evaluations: ClassVar = {
+        WithinSessionEvaluation: "two trials per class, fewer than folds",
+    }
 
     def __init__(self, subjects=None, sessions=None):
         super().__init__(

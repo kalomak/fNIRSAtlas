@@ -8,6 +8,62 @@ import numpy as np
 from fnirsatlas.datasets.base import BaseFNIRSDataset
 
 
+class MockDataset(BaseFNIRSDataset):
+    """Three subjects with 40 alternating left/right epochs each.
+
+    Left activates S1_D1 and right S2_D2, except in subject 3 where the
+    mapping is swapped, so subjects differ.
+    """
+
+    PAIRS: ClassVar = ["S1_D1", "S2_D2"]
+    N_EPOCHS = 40
+    SFREQ = 10.0
+
+    def __init__(self):
+        super().__init__(
+            subjects=[1, 2, 3],
+            sessions_per_subject=1,
+            events={"left": 1, "right": 2},
+            code="MockDataset",
+            interval=[0, 10],
+            paradigm="fnirsMotorExecution",
+            return_all_modalities=True,
+        )
+
+    def _get_single_subject_data(self, subject):
+        rng = np.random.default_rng(subject)
+        onsets = 10.0 + 20.0 * np.arange(self.N_EPOCHS)
+        labels = ["left", "right"] * (self.N_EPOCHS // 2)
+        times = np.arange(int((onsets[-1] + 30) * self.SFREQ)) / self.SFREQ
+        data = rng.normal(scale=0.5e-6, size=(2 * len(self.PAIRS), len(times)))
+        for onset, label in zip(onsets, labels):
+            pair = (label == "left") == (subject != 3)
+            active = (times >= onset) & (times < onset + 10)
+            data[0 if pair else 2, active] += 1e-6
+        ch_names = [f"{pair} {kind}" for pair in self.PAIRS for kind in ("hbo", "hbr")]
+        raw = self._make_raw(
+            data=data,
+            ch_names=ch_names,
+            ch_types=[name.split()[1] for name in ch_names],
+            sfreq=self.SFREQ,
+        )
+        for channel in raw.info["chs"]:
+            # midpoint, then 3 cm apart source and detector positions
+            offset = 0.05 * self.PAIRS.index(channel["ch_name"].split()[0])
+            channel["loc"][:3] = (offset, 0.0, 0.0)
+            channel["loc"][3:6] = (offset - 0.015, 0.0, 0.0)
+            channel["loc"][6:9] = (offset + 0.015, 0.0, 0.0)
+        raw.set_annotations(
+            mne.Annotations(onset=onsets, duration=10.0, description=labels)
+        )
+        return self._single_run_session(self._standardize_raw(raw))
+
+    def data_path(
+        self, subject, path=None, force_update=False, update_path=None, verbose=None
+    ):
+        return []
+
+
 class PreprocessingDataset(BaseFNIRSDataset):
     """Two subjects of the same recording, acquired at different sampling rates.
 
