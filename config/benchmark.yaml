@@ -20,3 +20,5 @@ threads_per_job: 1
 # true fits each pipeline's declared parameters instead of searching its
 # param_grid.
 no_grid: false
+# YAML file of keyword arguments per evaluation name.
+evaluation_kwargs: null

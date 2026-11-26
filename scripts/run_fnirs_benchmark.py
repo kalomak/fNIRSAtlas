@@ -22,6 +22,9 @@ def parse_args(argv=None):
         ),
     )
     parser.add_argument("--contexts", help="Paradigm context YAML file")
+    parser.add_argument(
+        "--evaluation-kwargs", help="YAML file of keyword arguments per evaluation"
+    )
     parser.add_argument("-d", "--datasets", nargs="+", help="Dataset codes")
     parser.add_argument("--exclude-datasets", nargs="+", help="Excluded dataset codes")
     parser.add_argument(
@@ -85,6 +88,7 @@ def main(argv=None):
         optuna=args.optuna,
         random_state=args.seed,
         no_grid=args.no_grid,
+        evaluation_kwargs=args.evaluation_kwargs,
     )
 
 

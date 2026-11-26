@@ -72,21 +72,27 @@ def results_dir():
     return Path(root) if root else Path.home() / "mne_data"
 
 
-def _load_contexts(contexts):
-    if contexts is None:
+def _load_mapping(mapping):
+    """Return a mapping given directly or as a YAML file path."""
+    if mapping is None:
         return {}
-    if isinstance(contexts, Mapping):
-        return dict(contexts)
-    with Path(contexts).open() as stream:
+    if isinstance(mapping, Mapping):
+        return dict(mapping)
+    with Path(mapping).open() as stream:
         return yaml.safe_load(stream) or {}
 
 
 def load_pipeline_file(path):
-    """Load one pipeline definition file, either YAML or Python."""
+    """Load one pipeline definition file, either YAML or Python.
+
+    A Python file defines one configuration as ``PIPELINE`` or several as
+    ``PIPELINES``.
+    """
     path = Path(path)
     if path.suffix == ".yml":
         return parse_pipelines_from_directory(str(path))
-    return [runpy.run_path(str(path))["PIPELINE"]]
+    namespace = runpy.run_path(str(path))
+    return namespace.get("PIPELINES") or [namespace["PIPELINE"]]
 
 
 def _load_pipeline_configs(pipelines):
@@ -176,17 +182,21 @@ def _run_evaluation(
     return frame
 
 
-def _save_analysis(results, output, plot):
-    for (paradigm, evaluation), frame in results.groupby(["paradigm", "evaluation"]):
-        path = Path(output) / paradigm / evaluation
-        path.mkdir(parents=True, exist_ok=True)
-        analyze(frame, str(path), plot=plot)
-
-
-def _display_results(results):
+def _report(results, path, plot=False):
+    """Save MOABB's analysis and print the mean score per pipeline."""
+    analyze(results, str(path), plot=plot)
     columns = ["paradigm", "dataset", "evaluation", "pipeline"]
     summary = results.groupby(columns, as_index=False)["score"].mean()
     print(summary.to_string(index=False))
+
+
+def _report_results(results, output, plot):
+    for (paradigm, evaluation), frame in results.groupby(["paradigm", "evaluation"]):
+        path = Path(output) / paradigm / evaluation
+        path.mkdir(parents=True, exist_ok=True)
+        # An evaluation whose rows MOABB's analysis cannot pool brings its own.
+        report = getattr(EVALUATIONS[evaluation], "report", _report)
+        report(frame, path, plot=plot)
 
 
 def aggregate_seed_results(results):
@@ -216,6 +226,7 @@ def fnirs_benchmark(
     codecarbon_config=None,
     random_state=42,
     no_grid=False,
+    evaluation_kwargs=None,
 ):
     """Run MOABB evaluations for configured fNIRS pipelines and paradigms.
 
@@ -224,10 +235,14 @@ def fnirs_benchmark(
     no_grid : bool
         Ignore the ``param_grid`` a pipeline declares and fit it once with
         its declared parameters instead of searching.
+    evaluation_kwargs : mapping, str or None
+        Extra keyword arguments per evaluation name, or a YAML file of them,
+        e.g. ``{"CrossSubject": {"return_epochs": True}}``.
     """
     results = results_dir() if results is None else Path(results)
     output = results / "benchmark" if output is None else Path(output)
-    contexts = _load_contexts(contexts)
+    contexts = _load_mapping(contexts)
+    evaluation_kwargs = _load_mapping(evaluation_kwargs)
     configs = _seed_configs(_load_pipeline_configs(pipelines), random_state)
     pipelines_by_paradigm = generate_paradigms(configs, contexts, log)
     param_grid = {} if no_grid else generate_param_grid(configs, contexts, log)
@@ -274,11 +289,11 @@ def fnirs_benchmark(
                     param_grid,
                     evaluation_name,
                     **common,
+                    **evaluation_kwargs.get(evaluation_name, {}),
                 )
             )
     if not frames:
         raise ValueError("No compatible datasets selected")
     combined = pd.concat(frames, ignore_index=True)
-    _save_analysis(combined, output, plot)
-    _display_results(combined)
+    _report_results(combined, output, plot)
     return combined

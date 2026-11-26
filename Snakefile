@@ -24,6 +24,11 @@ OUTPUT = Path(config["output"] or RESULTS / "benchmark")
 THREADS = int(config["threads_per_job"])
 # Declared pipeline parameters are fitted directly instead of searched.
 NO_GRID = "--no-grid" if config.get("no_grid") else ""
+EVALUATION_KWARGS = (
+    f"--evaluation-kwargs {config['evaluation_kwargs']}"
+    if config.get("evaluation_kwargs")
+    else ""
+)
 LOG_DIR = Path("logs/snakemake")
 
 CELL = str(
@@ -141,5 +146,5 @@ rule run_cell:
             --suffix {wildcards.dataset}_{wildcards.pipeline} \
             --results {RESULTS} \
             --output {params.output} \
-            --n-jobs {threads} {NO_GRID} > {log} 2>&1
+            --n-jobs {threads} {NO_GRID} {EVALUATION_KWARGS} > {log} 2>&1
         """
