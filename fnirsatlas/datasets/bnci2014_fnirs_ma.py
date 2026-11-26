@@ -23,16 +23,8 @@ MONTAGE_PATH = Path(__file__).parent / "montages" / "bnci_montage_3d.json"
 
 DOWNLOAD_CODE = "Bnci2014Fnirs"
 BNCI_URL = "https://bnci-horizon-2020.eu/database/data-sets/003-2014/"
-SESSIONS = {
-    1: [1, 2, 3],
-    2: [1, 2, 3],
-    3: [1, 2, 3],
-    4: [1, 2, 3, 4],
-    5: [1, 2, 3, 4],
-    6: [1, 2, 3, 4],
-    7: [1, 2, 3, 4],
-    8: [1, 2, 3, 4],
-}
+# Runs of one visit (Bauernfeind et al. 2011), 3 for subjects 1-3, 4 for 4-8.
+N_RUNS = {subject: 3 if subject <= 3 else 4 for subject in range(1, 9)}
 N_CHANNELS = 52
 SFREQ = 10.0
 SOURCE_DETECTOR_DISTANCE_CM = 3.0
@@ -111,8 +103,8 @@ class Bnci2014FnirsMA(BaseFNIRSDataset):
             publication_year=2011,
         ),
         data_structure=DataStructureMetadata(
-            # Trials per subject. Subjects 1-3 have 3 sessions and subjects 4-8
-            # have 4 sessions of 6 trials per class. n_trials_per_class is for
+            # Trials per subject. Subjects 1-3 have 3 runs and subjects 4-8
+            # have 4 runs of 6 trials per class. n_trials_per_class is for
             # subjects 4-8.
             n_trials={
                 str(subject): 36 if subject <= 3 else 48 for subject in range(1, 9)
@@ -120,8 +112,9 @@ class Bnci2014FnirsMA(BaseFNIRSDataset):
             n_trials_per_class={label: 24 for label in EVENTS},
             trials_context="per subject",
         ),
-        # Subjects 1-3 have 3 sessions, subjects 4-8 have 4.
-        sessions_per_subject=3,
+        sessions_per_subject=1,
+        # Subjects 1-3 have 3 runs, subjects 4-8 have 4.
+        runs_per_session=4,
         file_format="MATLAB",
         # Per-subject antagonistic [oxy-Hb] two-channel features, from the abstract.
         performance={"accuracy_percent": 79.7},
@@ -130,7 +123,7 @@ class Bnci2014FnirsMA(BaseFNIRSDataset):
     def __init__(self, subjects=None, sessions=None):
         super().__init__(
             subjects=SUBJECTS,
-            sessions_per_subject=3,
+            sessions_per_subject=1,
             events=EVENTS,
             code="Bnci2014FnirsMA",
             interval=INTERVAL,
@@ -156,17 +149,16 @@ class Bnci2014FnirsMA(BaseFNIRSDataset):
         fname = self.data_path(subject)
         mat = loadmat(fname, squeeze_me=True, struct_as_record=False)
         data_array = mat["data"]
-        session_list = SESSIONS[subject]
         sessions = {}
-        for sess_idx, sess_num in enumerate(session_list):
-            raw = self._convert_session(data_array[sess_idx])
-            self._add_run(sessions, f"{sess_num}fnirs", raw)
+        for run in range(N_RUNS[subject]):
+            raw = self._convert_run(data_array[run])
+            self._add_run(sessions, "0fnirs", raw, str(run))
         return sessions
 
-    def _convert_session(self, session_data):
-        X = session_data.X  # (n_times, 156)
-        trial_samples = session_data.trial.flatten()
-        trial_labels = session_data.y.flatten()
+    def _convert_run(self, run_data):
+        X = run_data.X  # (n_times, 156)
+        trial_samples = run_data.trial.flatten()
+        trial_labels = run_data.y.flatten()
         # Offset rest triggers by 8s to separate from preceding MA epoch
         rest_mask = trial_labels == 2
         trial_samples[rest_mask] += int(8 * SFREQ - 1)

@@ -25,13 +25,13 @@ SUBJECTS = list(range(1, 30))
 INTERVAL = [-2, 15]
 SFREQ = 10.0
 N_CHANNEL_PAIRS = 36
-MA_SESSION_INDICES = (1, 3, 5)
+MA_RUN_INDICES = (1, 3, 5)
 MA_EVENTS = {"mental_arithmetic": 1, "baseline": 2}
 MA_CLASS_NAME_MAP = {
     "MA": MA_EVENTS["mental_arithmetic"],
     "BL": MA_EVENTS["baseline"],
 }
-MI_SESSION_INDICES = (0, 2, 4)
+MI_RUN_INDICES = (0, 2, 4)
 MI_EVENTS = {"left_motor_imagery": 3, "right_motor_imagery": 4}
 MI_CLASS_NAME_MAP = {
     "LMI": MI_EVENTS["left_motor_imagery"],
@@ -44,8 +44,8 @@ FIDUCIALS = {
     "rpa": np.array([0.08436285, -0.02850276, -0.04127743]),
 }
 DOI = "10.1109/TNSRE.2016.2628057"
-# Each session has 10 trials per class.
-N_TRIALS_PER_CLASS = 10 * len(MA_SESSION_INDICES)
+# Each run has 10 trials per class.
+N_TRIALS_PER_CLASS = 10 * len(MA_RUN_INDICES)
 ACQUISITION = FnirsAcquisitionMetadata(
     # Recorded at 12.5 Hz, released at 10 Hz.
     sampling_rate=SFREQ,
@@ -100,7 +100,7 @@ class BaseShin2016Fnirs(BaseFNIRSDataset):
     """Base class for Shin 2016 fNIRS datasets (MA and MI tasks)."""
 
     # Set by subclasses.
-    _session_indices: tuple[int, ...]
+    _run_indices: tuple[int, ...]
     _class_name_map: dict[str, int]
 
     def __init__(self, accept=False, **kwargs):
@@ -137,11 +137,10 @@ class BaseShin2016Fnirs(BaseFNIRSDataset):
         cnt, mrk, mnt = self._load_subject_mats(self.data_path(subject))
         montage = self._make_montage(mnt)
         sessions = {}
-        for session_num, session_idx in enumerate(self._session_indices, start=1):
-            raw = self._convert_session(
-                cnt[session_idx], mrk[session_idx], mnt, montage
-            )
-            self._add_run(sessions, f"{session_num}fnirs", raw)
+        # Source sessions are runs of one visit with one cap placement.
+        for run, source_idx in enumerate(self._run_indices):
+            raw = self._convert_run(cnt[source_idx], mrk[source_idx], mnt, montage)
+            self._add_run(sessions, "0fnirs", raw, str(run))
         return sessions
 
     @staticmethod
@@ -183,27 +182,25 @@ class BaseShin2016Fnirs(BaseFNIRSDataset):
         extract_archive(archive_path, nirs_dir.parent)
         return nirs_dir
 
-    def _convert_session(self, session_data, marker_data, montage_data, montage):
-        raw = self._make_cw_raw(session_data, montage_data, montage)
-        raw.add_channels(
-            [self._marker_stim_raw(raw.n_times, session_data.fs, marker_data)]
-        )
+    def _convert_run(self, run_data, marker_data, montage_data, montage):
+        raw = self._make_cw_raw(run_data, montage_data, montage)
+        raw.add_channels([self._marker_stim_raw(raw.n_times, run_data.fs, marker_data)])
         return self._standardize_raw(raw)
 
-    def _make_cw_raw(self, session_data, montage_data, montage):
-        data, ch_names = self._cw_channel_data(session_data, montage_data)
+    def _make_cw_raw(self, run_data, montage_data, montage):
+        data, ch_names = self._cw_channel_data(run_data, montage_data)
         raw = self._make_raw(
             data,
             ch_names,
             ["fnirs_cw_amplitude"] * len(ch_names),
-            session_data.fs,
+            run_data.fs,
         )
         self._populate_fnirs_metadata(raw)
         raw.set_montage(montage)
         return raw
 
     @staticmethod
-    def _cw_channel_data(session_data, montage_data):
+    def _cw_channel_data(run_data, montage_data):
         source_map = {
             orig: f"S{i + 1}" for i, orig in enumerate(montage_data.source.clab)
         }
@@ -214,10 +211,10 @@ class BaseShin2016Fnirs(BaseFNIRSDataset):
             (montage_data.source.clab[src - 1], montage_data.detector.clab[det - 1])
             for src, det in montage_data.sd
         ]
-        wavelengths = [int(wl) for wl in np.atleast_1d(session_data.wavelengths)]
+        wavelengths = [int(wl) for wl in np.atleast_1d(run_data.wavelengths)]
         split = len(sd_pairs)
-        low = session_data.x[:, :split].T * 1e-6
-        high = session_data.x[:, split:].T * 1e-6
+        low = run_data.x[:, :split].T * 1e-6
+        high = run_data.x[:, split:].T * 1e-6
         ch_names, rows = [], []
         for idx, (source, detector) in enumerate(sd_pairs):
             pair = f"{source_map[source]}_{detector_map[detector]}"
@@ -301,18 +298,19 @@ class Shin2016FnirsMA(BaseShin2016Fnirs):
         ),
         # Shrinkage LDA on HbO, 0-10 s task period, 10x5-fold CV (supporting material).
         performance={"accuracy_percent": 75.3},
-        sessions_per_subject=len(MA_SESSION_INDICES),
+        sessions_per_subject=1,
+        runs_per_session=len(MA_RUN_INDICES),
         file_format="MATLAB",
     )
 
-    _session_indices = MA_SESSION_INDICES
+    _run_indices = MA_RUN_INDICES
     _class_name_map = MA_CLASS_NAME_MAP
 
     def __init__(self, accept=False, subjects=None, sessions=None):
         super().__init__(
             accept=accept,
             subjects=SUBJECTS,
-            sessions_per_subject=len(MA_SESSION_INDICES),
+            sessions_per_subject=1,
             events=MA_EVENTS,
             code="Shin2016FnirsMA",
             interval=INTERVAL,
@@ -363,18 +361,19 @@ class Shin2016FnirsMI(BaseShin2016Fnirs):
         ),
         # Shrinkage LDA on HbO, 0-10 s task period, 10x5-fold CV (supporting material).
         performance={"accuracy_percent": 58.1},
-        sessions_per_subject=len(MI_SESSION_INDICES),
+        sessions_per_subject=1,
+        runs_per_session=len(MI_RUN_INDICES),
         file_format="MATLAB",
     )
 
-    _session_indices = MI_SESSION_INDICES
+    _run_indices = MI_RUN_INDICES
     _class_name_map = MI_CLASS_NAME_MAP
 
     def __init__(self, accept=False, subjects=None, sessions=None):
         super().__init__(
             accept=accept,
             subjects=SUBJECTS,
-            sessions_per_subject=len(MI_SESSION_INDICES),
+            sessions_per_subject=1,
             events=MI_EVENTS,
             code="Shin2016FnirsMI",
             interval=INTERVAL,

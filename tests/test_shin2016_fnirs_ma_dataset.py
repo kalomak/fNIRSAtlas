@@ -6,7 +6,7 @@ import pytest
 
 from fnirsatlas.datasets.shin2016_fnirs import (
     MA_EVENTS,
-    MA_SESSION_INDICES,
+    MA_RUN_INDICES,
     N_CHANNEL_PAIRS,
     SFREQ,
     Shin2016FnirsMA,
@@ -14,7 +14,7 @@ from fnirsatlas.datasets.shin2016_fnirs import (
 
 N_FNIRS = N_CHANNEL_PAIRS * 2
 N_CHANNELS = N_FNIRS + 1
-SESSION_KEYS = [f"{idx}fnirs" for idx in range(1, len(MA_SESSION_INDICES) + 1)]
+RUN_KEYS = [str(run) for run in range(len(MA_RUN_INDICES))]
 
 
 @pytest.fixture(scope="module")
@@ -40,18 +40,14 @@ class TestDataStructure:
     def test_subject_keys(self, data):
         assert 1 in data
 
-    def test_session_count(self, data):
-        assert len(data[1]) == len(SESSION_KEYS)
-
     def test_session_keys(self, data):
-        assert list(data[1]) == SESSION_KEYS
+        assert list(data[1]) == ["0fnirs"]
 
-    def test_run_key(self, data):
-        first_session = next(iter(data[1].values()))
-        assert list(first_session) == ["0"]
+    def test_run_keys(self, data):
+        assert list(data[1]["0fnirs"]) == RUN_KEYS
 
     def test_raw_type(self, data):
-        raw = data[1][SESSION_KEYS[0]]["0"]
+        raw = data[1]["0fnirs"]["0"]
         assert isinstance(raw, mne.io.RawArray)
 
 
@@ -60,7 +56,7 @@ class TestRawProperties:
     @pytest.fixture(scope="class")
     @classmethod
     def raw(cls, data):
-        return data[1][SESSION_KEYS[0]]["0"]
+        return data[1]["0fnirs"]["0"]
 
     def test_sfreq(self, raw):
         assert raw.info["sfreq"] == SFREQ
@@ -95,7 +91,7 @@ class TestAnnotations:
     @pytest.fixture(scope="class")
     @classmethod
     def stim_data(cls, data):
-        raw = data[1][SESSION_KEYS[0]]["0"]
+        raw = data[1]["0fnirs"]["0"]
         return raw.get_data(picks="Stim").flatten()
 
     def test_stim_has_events(self, stim_data):
@@ -117,6 +113,6 @@ class TestAllSubjects:
     def test_subject_loads(self, subject):
         data = Shin2016FnirsMA(accept=True).get_data(subjects=[subject])
         assert subject in data
-        assert list(data[subject]) == SESSION_KEYS
-        raw = data[subject][SESSION_KEYS[0]]["0"]
+        assert list(data[subject]["0fnirs"]) == RUN_KEYS
+        raw = data[subject]["0fnirs"]["0"]
         assert len(raw.ch_names) == N_CHANNELS

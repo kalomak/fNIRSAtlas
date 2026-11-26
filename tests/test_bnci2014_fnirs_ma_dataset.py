@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from mne.preprocessing.nirs import source_detector_distances
 
-from fnirsatlas.datasets.bnci2014_fnirs_ma import SESSIONS, SFREQ, Bnci2014FnirsMA
+from fnirsatlas.datasets.bnci2014_fnirs_ma import N_RUNS, SFREQ, Bnci2014FnirsMA
 
 N_HBO = 52
 N_HBR = 52
@@ -30,20 +30,14 @@ class TestDataStructure:
     def test_subject_keys(self, data):
         assert 1 in data
 
-    def test_session_count(self, data):
-        expected = len(SESSIONS[1])
-        assert len(data[1]) == expected
-
     def test_session_keys(self, data):
-        for sess_num in SESSIONS[1]:
-            assert f"{sess_num}fnirs" in data[1]
+        assert list(data[1]) == ["0fnirs"]
 
-    def test_run_key(self, data):
-        first_session = next(iter(data[1].values()))
-        assert "0" in first_session
+    def test_run_keys(self, data):
+        assert list(data[1]["0fnirs"]) == [str(run) for run in range(N_RUNS[1])]
 
     def test_raw_type(self, data):
-        raw = data[1][f"{SESSIONS[1][0]}fnirs"]["0"]
+        raw = data[1]["0fnirs"]["0"]
         assert isinstance(raw, mne.io.RawArray)
 
 
@@ -52,7 +46,7 @@ class TestRawProperties:
     @pytest.fixture(scope="class")
     @classmethod
     def raw(cls, data):
-        return data[1][f"{SESSIONS[1][0]}fnirs"]["0"]
+        return data[1]["0fnirs"]["0"]
 
     def test_sfreq(self, raw):
         assert raw.info["sfreq"] == SFREQ
@@ -93,7 +87,7 @@ class TestAnnotations:
     @pytest.fixture(scope="class")
     @classmethod
     def stim_data(cls, data):
-        raw = data[1][f"{SESSIONS[1][0]}fnirs"]["0"]
+        raw = data[1]["0fnirs"]["0"]
         return raw.get_data(picks="Stim").flatten()
 
     def test_stim_has_events(self, stim_data):
@@ -117,12 +111,11 @@ class TestAllSubjects:
         ds = Bnci2014FnirsMA()
         data = ds.get_data(subjects=[subject])
         assert subject in data
-        assert len(data[subject]) == len(SESSIONS[subject])
+        assert len(data[subject]["0fnirs"]) == N_RUNS[subject]
 
     @pytest.mark.parametrize("subject", range(1, 9))
-    def test_session_count_matches(self, subject):
+    def test_run_count_matches(self, subject):
         ds = Bnci2014FnirsMA()
         data = ds.get_data(subjects=[subject])
-        for sess_num in SESSIONS[subject]:
-            raw = data[subject][f"{sess_num}fnirs"]["0"]
+        for raw in data[subject]["0fnirs"].values():
             assert len(raw.ch_names) == N_CHANNELS
