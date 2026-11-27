@@ -135,8 +135,11 @@ rule run_cell:
     threads: THREADS
     log:
         str(LOG_DIR / "cell__{paradigm}__{evaluation}__{dataset}__{pipeline}__{seed}.log"),
+    # One thread per --n-jobs worker.
     shell:
         """
+        export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+            NUMEXPR_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 GOTO_NUM_THREADS=1
         python scripts/run_fnirs_benchmark.py \
             --paradigms {wildcards.paradigm} \
             --evaluations {wildcards.evaluation} \
