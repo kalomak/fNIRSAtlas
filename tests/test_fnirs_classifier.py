@@ -134,6 +134,16 @@ def test_classifier_partial_fit_continues_from_fitted_weights():
     assert classifier.optimizer_.param_groups[0]["lr"] == 0.1
     assert any(not torch.equal(a, b) for a, b in zip(before, module.parameters()))
     assert list(classifier.classes_) == ["left", "right"]
+    classifier.partial_fit(
+        X_new, y_new, optimizer=torch.optim.SGD, optimizer__momentum=0.9
+    )
+    assert isinstance(classifier.optimizer_, torch.optim.SGD)
+    params = classifier.get_params()
+    assert (params["lr"], params["max_epochs"]) == (1e-2, 1)
+    assert params["optimizer"] is torch.optim.Adam
+    assert "optimizer__momentum" not in params
+    with pytest.raises(ValueError, match="Invalid"):
+        classifier.partial_fit(X_new, y_new, epochs=3)
     with pytest.raises(ValueError, match="unseen"):
         classifier.partial_fit(X_new, np.array(["up"] * 6))
     fresh = FNIRSClassifier(module=TinyNet, device="cpu").partial_fit(X, y)

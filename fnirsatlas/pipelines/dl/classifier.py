@@ -48,8 +48,9 @@ class FNIRSClassifier(ClassifierMixin, BaseEstimator):
         ``n_chromophores``, and ``n_outputs``.
     criterion : type of torch.nn.Module
         Loss class.
-    optimizer : type of torch.optim.Optimizer
-        Optimizer class.
+    optimizer : type of torch.optim.Optimizer or callable
+        Optimizer class, or a function taking the module parameters and
+        ``optimizer__`` arguments that returns an optimizer.
     scheduler : type or None
         Learning-rate scheduler class.
     lr : float
@@ -161,7 +162,7 @@ class FNIRSClassifier(ClassifierMixin, BaseEstimator):
         self.n_features_in_ = int(np.prod(X.shape[1:]))
         return X, encoded_y
 
-    def partial_fit(self, X, y, *, lr=None, max_epochs=None):
+    def partial_fit(self, X, y, **params):
         """Continue training the module on new trials.
 
         Training uses a new optimizer and no scheduler. An unfitted classifier
@@ -174,18 +175,23 @@ class FNIRSClassifier(ClassifierMixin, BaseEstimator):
             Trials shaped like the ``fit`` input.
         y : array-like
             Labels, one per trial.
-        lr : float or None
-            Learning rate. ``None`` uses ``lr``.
-        max_epochs : int or None
-            Number of training epochs. ``None`` uses ``max_epochs``.
+        **params : dict
+            Estimator parameters used for this call only, e.g. ``lr``,
+            ``max_epochs``, ``optimizer`` or ``optimizer__momentum``.
         """
-        if hasattr(self, "module_"):
-            X, encoded_y = self._encode_new(X, y)
-        else:
-            X, encoded_y = self._initialize(X, y)
-        self.optimizer_ = self._build_optimizer(self.lr if lr is None else lr)
-        self.scheduler_ = None
-        self._train(X, encoded_y, self.max_epochs if max_epochs is None else max_epochs)
+        saved = self.get_params()
+        self.set_params(**params)
+        try:
+            if hasattr(self, "module_"):
+                X, encoded_y = self._encode_new(X, y)
+            else:
+                X, encoded_y = self._initialize(X, y)
+            self.optimizer_ = self._build_optimizer(self.lr)
+            self.scheduler_ = None
+            self._train(X, encoded_y, self.max_epochs)
+        finally:
+            self._kwargs = {}
+            self.set_params(**saved)
         return self
 
     def _encode_new(self, X, y):
