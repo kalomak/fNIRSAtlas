@@ -296,7 +296,6 @@ class FNIRSClassifier(ClassifierMixin, BaseEstimator):
                 self._kwargs[key] = value
             else:
                 setattr(self, key, value)
-        self._clear_fitted_state()
         return self
 
     def __sklearn_tags__(self):
