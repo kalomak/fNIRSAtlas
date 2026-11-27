@@ -8,7 +8,7 @@ from mne import BaseEpochs
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.utils.validation import check_is_fitted
 from torch import nn
-from torch.utils.data import DataLoader, TensorDataset
+from torch.utils.data import DataLoader, TensorDataset, WeightedRandomSampler
 
 from fnirsatlas.paradigms import epochs_to_array
 
@@ -108,10 +108,23 @@ class FNIRSClassifier(ClassifierMixin, BaseEstimator):
             loss.backward()
             self.optimizer_.step()
 
-    def fit(self, X, y=None):
-        """Fit a fresh module and return this estimator."""
+    def fit(self, X, y=None, sample_weight=None):
+        """Fit a fresh module and return this estimator.
+
+        Parameters
+        ----------
+        X : array-like or mne.Epochs
+            Trials shaped ``(trials, channels, timepoints)`` or ``(trials,
+            chromophores, channels, timepoints)``.
+        y : array-like or None
+            Labels, one per trial. ``None`` takes them from MNE Epochs.
+        sample_weight : array-like or None
+            Non-negative weight per trial. Each epoch draws ``len(X)`` trials
+            with replacement, in proportion to the weights. ``None`` shuffles
+            every trial once per epoch.
+        """
         X, encoded_y = self._initialize(X, y)
-        self._train(X, encoded_y, self.max_epochs)
+        self._train(X, encoded_y, self.max_epochs, sample_weight)
         return self
 
     def _initialize(self, X, y):
@@ -188,8 +201,8 @@ class FNIRSClassifier(ClassifierMixin, BaseEstimator):
         optimizer_params.setdefault("lr", lr)
         return self.optimizer(self.module_.parameters(), **optimizer_params)
 
-    def _train(self, X, encoded_y, max_epochs):
-        loader = self._loader(X, encoded_y, shuffle=True)
+    def _train(self, X, encoded_y, max_epochs, sample_weight=None):
+        loader = self._loader(X, encoded_y, shuffle=True, sample_weight=sample_weight)
         for _ in range(max_epochs):
             self._train_epoch(loader)
             if self.scheduler_ is not None:
@@ -215,17 +228,27 @@ class FNIRSClassifier(ClassifierMixin, BaseEstimator):
             )
         return np.ascontiguousarray(X), epoch_y
 
-    def _loader(self, X, y=None, *, shuffle=False):
+    def _loader(self, X, y=None, *, shuffle=False, sample_weight=None):
         tensors = [torch.from_numpy(X)]
         if y is not None:
             tensors.append(torch.as_tensor(y, dtype=torch.long))
         generator = torch.Generator()
         if self.random_state is not None:
             generator.manual_seed(self.random_state)
+        sampler = None
+        if sample_weight is not None:
+            weights = np.asarray(sample_weight, dtype=np.float64)
+            if weights.shape != (len(X),):
+                raise ValueError("sample_weight must hold one weight per sample")
+            sampler = WeightedRandomSampler(
+                weights.tolist(), len(X), generator=generator
+            )
+            shuffle = False
         return DataLoader(
             TensorDataset(*tensors),
             batch_size=self.batch_size,
             shuffle=shuffle,
+            sampler=sampler,
             generator=generator,
         )
 

@@ -138,3 +138,14 @@ def test_classifier_partial_fit_continues_from_fitted_weights():
         classifier.partial_fit(X_new, np.array(["up"] * 6))
     fresh = FNIRSClassifier(module=TinyNet, device="cpu").partial_fit(X, y)
     assert fresh.predict(X).shape == (8,)
+
+
+def test_classifier_draws_trials_in_proportion_to_sample_weight():
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(40, 4, 16))
+    y = np.array(["left", "right"] * 20)
+    classifier = FNIRSClassifier(
+        module=TinyNet, max_epochs=20, batch_size=8, device="cpu", random_state=0
+    )
+    classifier.fit(X, y, sample_weight=(y == "left").astype(float))
+    assert set(classifier.predict(X)) == {"left"}
