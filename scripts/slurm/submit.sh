@@ -11,6 +11,7 @@ Options:
   --account ACCOUNT         Slurm account (default: $SLURM_ACCOUNT)
   --cpus CPUS               CPUs and concurrent cells (default: 8)
   --datasets CODES          Space-separated dataset codes
+  --evaluation-kwargs FILE  YAML file of keyword arguments per evaluation name
   --evaluations NAMES       Space-separated evaluation names
   -h, --help                Show this help text
   --memory MEMORY           Slurm memory request (default: 16G)
@@ -19,6 +20,7 @@ Options:
   --partition PARTITION     Slurm partition (default: $SLURM_PARTITION)
   --pipelines FILES         Space-separated pipeline definition files
   --seeds SEEDS             Space-separated evaluation seeds
+  --threads-per-job N       Cores given to one evaluation cell (default: 1)
   --time TIME               Slurm time limit (default: 01:00:00)
 EOF
 }
@@ -47,11 +49,13 @@ partition=${SLURM_PARTITION:-}
 time=01:00:00
 no_grid=false
 declare -A overrides=()
+declare -A scalars=()
 while (($#)); do
     case "$1" in
         --account) account=${2:?Missing value for --account}; shift 2 ;;
         --cpus) cpus=${2:?Missing value for --cpus}; shift 2 ;;
         --datasets) overrides[datasets]=${2:?Missing value for --datasets}; shift 2 ;;
+        --evaluation-kwargs) scalars[evaluation_kwargs]=${2:?Missing value for --evaluation-kwargs}; shift 2 ;;
         --evaluations) overrides[evaluations]=${2:?Missing value for --evaluations}; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         --memory) memory=${2:?Missing value for --memory}; shift 2 ;;
@@ -60,6 +64,7 @@ while (($#)); do
         --partition) partition=${2:?Missing value for --partition}; shift 2 ;;
         --pipelines) overrides[pipelines]=${2:?Missing value for --pipelines}; shift 2 ;;
         --seeds) overrides[seeds]=${2:?Missing value for --seeds}; shift 2 ;;
+        --threads-per-job) scalars[threads_per_job]=${2:?Missing value for --threads-per-job}; shift 2 ;;
         --time) time=${2:?Missing value for --time}; shift 2 ;;
         *) printf 'Unknown argument: %s\n' "$1" >&2; usage >&2; exit 1 ;;
     esac
@@ -71,6 +76,9 @@ done
 config_args=()
 for key in "${!overrides[@]}"; do
     config_args+=("$key=$(yaml_list "${overrides[$key]}")")
+done
+for key in "${!scalars[@]}"; do
+    config_args+=("$key=${scalars[$key]}")
 done
 if [[ $no_grid == true ]]; then
     config_args+=("no_grid=True")
