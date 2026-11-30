@@ -28,6 +28,7 @@ from fnirsatlas.datasets import BENCHMARK_DATASETS
 from fnirsatlas.datasets.preprocessing import interpolate_dist, interpolate_nearest
 from fnirsatlas.paradigms import epochs_to_array
 from fnirsatlas.paradigms.fnirs import DEFAULT_SCORING
+from fnirsatlas.pipelines import ChannelSplitter
 
 
 def test_epochs_to_array_returns_labels_metadata_and_info():
@@ -138,7 +139,7 @@ def test_epoch_length_does_not_depend_on_acquisition_rate():
     paradigm = FNIRSClassification(preprocessing={"tddr": False})
 
     lengths = {
-        subject: paradigm.get_data(dataset=dataset, subjects=[subject])[0].shape[2]
+        subject: paradigm.get_data(dataset=dataset, subjects=[subject])[0].shape[-1]
         for subject in dataset.subject_list
     }
 
@@ -292,8 +293,7 @@ def test_default_epochs_cover_poststimulus_interval():
         subjects=[1],
     )
 
-    assert X.shape[1:3] == (2, 52)
-    assert X.shape[3] == 76
+    assert X.shape[1:] == (104, 76)
 
 
 def test_motor_execution_uses_bak_tapping_events():
@@ -360,8 +360,8 @@ def test_scorer_overrides_default_scoring():
     assert FNIRSClassification(scorer="roc_auc").scoring == "roc_auc"
 
 
-def test_paradigm_returns_a_chromophore_axis():
-    """Arrays carry hbo and hbr in their own dimension, ordered by type."""
+def test_paradigm_returns_interleaved_chromophores():
+    """Arrays alternate hbo and hbr per channel, splittable by reshape."""
     dataset = PreprocessingDataset()
 
     X = FNIRSClassification(preprocessing={"tddr": False}).get_data(
@@ -372,7 +372,12 @@ def test_paradigm_returns_a_chromophore_axis():
     )[0]
 
     assert epochs.ch_names == ["S1_D1 hbo", "S1_D1 hbr", "S2_D2 hbo", "S2_D2 hbr"]
-    assert X.shape == (len(epochs), 2, 2, X.shape[-1])
     data = epochs.get_data(copy=True) * dataset.unit_factor
-    np.testing.assert_allclose(X[:, 0], data[:, 0::2])
-    np.testing.assert_allclose(X[:, 1], data[:, 1::2])
+    np.testing.assert_allclose(X, data)
+    split = ChannelSplitter().fit_transform(X)
+    np.testing.assert_allclose(split[:, 0], data[:, 0::2])
+    np.testing.assert_allclose(split[:, 1], data[:, 1::2])
+    blocked = ["S1_D1 hbo", "S2_D2 hbo", "S1_D1 hbr", "S2_D2 hbr"]
+    paradigm = FNIRSClassification(preprocessing={"tddr": False}, channels=blocked)
+    with pytest.raises(ValueError, match="must alternate"):
+        paradigm.get_data(dataset=dataset, subjects=[1])

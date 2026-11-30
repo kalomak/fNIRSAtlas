@@ -5,7 +5,7 @@ from sklearn.pipeline import make_pipeline
 
 torch = pytest.importorskip("torch")
 
-from fnirsatlas.pipelines import StandardScalerND
+from fnirsatlas.pipelines import ChannelSplitter, StandardScalerND
 from fnirsatlas.pipelines.dl import EEGNet, FNIRSClassifier
 
 
@@ -31,6 +31,7 @@ def test_eegnet_classifier_fits_moabb_arrays():
 
     dataset = Bnci2014FnirsMA(subjects=[1])
     X, y, _ = FNIRSClassification().get_data(dataset=dataset, subjects=[1])
+    X = ChannelSplitter().fit_transform(X)
     classifier = FNIRSClassifier(
         module=EEGNet,
         max_epochs=1,
@@ -54,6 +55,7 @@ def test_eegnet_runs_in_native_moabb_evaluation(tmp_path):
     from fnirsatlas import Bnci2014FnirsMA, FNIRSClassification
 
     classifier = make_pipeline(
+        ChannelSplitter(),
         StandardScalerND(dim=(0, 2, 3)),
         FNIRSClassifier(
             module=EEGNet,

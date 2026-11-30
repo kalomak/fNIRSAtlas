@@ -3,17 +3,15 @@
 import torch
 from sklearn.pipeline import make_pipeline
 
-from fnirsatlas.pipelines import StandardScalerND
+from fnirsatlas.pipelines import ChannelSplitter, StandardScalerND
 
 from .classifier import FNIRSClassifier
 
 
 def make_dl_pipeline(module, **classifier_params):
-    """Create a pipeline with per-chromophore scaling.
+    """Create a pipeline splitting chromophores, with per-chromophore scaling.
 
     The classifier halves its learning rate every 20 epochs by default.
-
-    Input must be shaped ``(trials, chromophores, channels, timepoints)``.
 
     Parameters
     ----------
@@ -25,7 +23,7 @@ def make_dl_pipeline(module, **classifier_params):
     Returns
     -------
     sklearn.pipeline.Pipeline
-        Scaler and FNIRSClassifier.
+        Splitter, scaler and FNIRSClassifier.
     """
     params = {
         "device": "auto",
@@ -35,6 +33,7 @@ def make_dl_pipeline(module, **classifier_params):
         **classifier_params,
     }
     return make_pipeline(
+        ChannelSplitter(),
         StandardScalerND(dim=(0, 2, 3)),
         FNIRSClassifier(module=module, **params),
     )

@@ -22,7 +22,6 @@ from .utils import (
     download_lock,
     extract_archive,
     override_raw_sfreq,
-    paired_fnirs_channel_order,
     snap_raw_sfreq,
 )
 
@@ -179,7 +178,6 @@ class Guevara2024FnirsParkinson(BaseFNIRSDataset):
                 self.data_path(subject), preload=True, verbose=False
             )
         raw.set_montage(self._load_montage_from_json(MONTAGE_PATH)[0])
-        raw.reorder_channels(paired_fnirs_channel_order(raw.ch_names))
         if subject == 18:
             # Its metadata rate is twice the rate supported by duration and spectra.
             raw = override_raw_sfreq(raw, CONTROL18_SFREQ)

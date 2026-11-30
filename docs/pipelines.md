@@ -61,10 +61,11 @@ uninstantiated PyTorch module class to
 from sklearn.pipeline import make_pipeline
 
 from fnirsatlas import Bnci2014FnirsMA, FNIRSClassification, WithinSessionEvaluation
-from fnirsatlas.pipelines import StandardScalerND
+from fnirsatlas.pipelines import ChannelSplitter, StandardScalerND
 from fnirsatlas.pipelines.dl import EEGNet, FNIRSClassifier
 
 classifier = make_pipeline(
+    ChannelSplitter(),
     StandardScalerND(dim=(0, 2, 3)),
     FNIRSClassifier(module=EEGNet, module__F1=8, max_epochs=20),
 )

@@ -2,13 +2,11 @@
 
 from pathlib import Path
 
-import mne
 import numpy as np
 import pytest
 from sklearn.base import clone
 
 from fnirsatlas.benchmark import load_pipeline_file
-from fnirsatlas.paradigms.fnirs import _split_chromophores
 
 pytest.importorskip("torch")
 
@@ -35,12 +33,7 @@ def test_model_pipeline_fits(filename, name, n_times):
         fnirsclassifier__batch_size=2,
         fnirsclassifier__device="cpu",
     )
-    names = [f"S{ch}_D{ch} {kind}" for ch in range(1, 5) for kind in ("hbo", "hbr")]
-    info = mne.create_info(names, 5.0, ["hbo", "hbr"] * 4)
-    epochs = mne.EpochsArray(
-        np.random.default_rng(0).normal(size=(5, 8, n_times)), info, verbose=False
-    )
-    X = _split_chromophores(epochs)
+    X = np.random.default_rng(0).normal(size=(5, 8, n_times))
     labels = np.array(["left", "right", "rest", "left", "right"])
 
     pipeline.fit(X, labels)
@@ -50,7 +43,7 @@ def test_model_pipeline_fits(filename, name, n_times):
     assert classifier.optimizer_.param_groups[0]["lr"] == pytest.approx(
         classifier.lr / 2
     )
-    assert X.shape == (5, 2, 4, n_times)
+    assert classifier.input_shape_ == (2, 4, n_times)
     assert probabilities.shape == (5, 3)
     assert np.isfinite(probabilities).all()
     np.testing.assert_allclose(probabilities.sum(axis=1), 1, atol=1e-6)

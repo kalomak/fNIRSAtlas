@@ -53,18 +53,20 @@ def test_warn_if_optodes_are_planar_ignores_missing_positions(caplog):
     assert caplog.text == ""
 
 
-def test_standardize_raw_adds_stim_channel_from_annotations():
-    raw = mne.io.RawArray(np.zeros((1, 10)), mne.create_info(["hbo"], 1, "hbo"))
+def test_standardize_raw_pairs_channels_and_adds_stim_channel():
+    names = ["S1_D1 hbo", "S2_D1 hbo", "S1_D1 hbr", "S2_D1 hbr"]
+    info = mne.create_info(names, 1, ["hbo", "hbo", "hbr", "hbr"])
+    raw = mne.io.RawArray(np.zeros((4, 10)), info)
     raw.set_annotations(mne.Annotations([2], [0], ["Event"]))
 
     out = standardize_raw(raw, {"Event": 1})
 
-    assert out.get_channel_types() == ["hbo", "stim"]
+    assert out.ch_names == ["S1_D1 hbo", "S1_D1 hbr", "S2_D1 hbo", "S2_D1 hbr", "Stim"]
     assert out.get_data(picks="stim")[0, 2] == 1
 
 
 def test_standardize_raw_maps_annotations_before_adding_stim_channel():
-    raw = mne.io.RawArray(np.zeros((1, 10)), mne.create_info(["hbo"], 1, "hbo"))
+    raw = mne.io.RawArray(np.zeros((1, 10)), mne.create_info(["S1_D1 hbo"], 1, "hbo"))
     raw.set_annotations(
         mne.Annotations([2, 4, 6], [0, 0, 1], ["1", "Other", "BAD noisy"])
     )
@@ -77,7 +79,7 @@ def test_standardize_raw_maps_annotations_before_adding_stim_channel():
 
 def test_standardize_raw_places_events_on_recordings_with_first_samp():
     raw = mne.io.RawArray(
-        np.zeros((1, 100)), mne.create_info(["hbo"], 10, "hbo"), first_samp=5
+        np.zeros((1, 100)), mne.create_info(["S1_D1 hbo"], 10, "hbo"), first_samp=5
     )
     raw.set_annotations(mne.Annotations([2.0], [1.5], ["Event"]))
 
@@ -90,7 +92,7 @@ def test_standardize_raw_places_events_on_recordings_with_first_samp():
 
 
 def test_standardize_raw_warns_when_events_share_a_sample(caplog):
-    raw = mne.io.RawArray(np.zeros((1, 10)), mne.create_info(["hbo"], 1, "hbo"))
+    raw = mne.io.RawArray(np.zeros((1, 10)), mne.create_info(["S1_D1 hbo"], 1, "hbo"))
     raw.set_annotations(mne.Annotations([2, 2], [0, 0], ["A", "B"]))
 
     with caplog.at_level(logging.WARNING):
@@ -101,7 +103,7 @@ def test_standardize_raw_warns_when_events_share_a_sample(caplog):
 
 
 def test_standardize_raw_drops_annotations_after_last_sample(caplog):
-    raw = mne.io.RawArray(np.zeros((1, 10)), mne.create_info(["hbo"], 10, "hbo"))
+    raw = mne.io.RawArray(np.zeros((1, 10)), mne.create_info(["S1_D1 hbo"], 10, "hbo"))
     raw.set_annotations(mne.Annotations([0.2, 0.96], [0, 0], ["Event", "Event"]))
 
     with caplog.at_level(logging.WARNING):

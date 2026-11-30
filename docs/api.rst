@@ -46,6 +46,7 @@ Transformations
    TimeCropper
    StandardScalerND
    ChannelSplitter
+   ChannelMerger
    UnsqueezeLayer
 
 Deep learning

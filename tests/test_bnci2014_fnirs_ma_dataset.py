@@ -70,8 +70,8 @@ class TestRawProperties:
     def test_channels_follow_figure_numbering(self, raw):
         # Data column k is figure channel k. Channel 48 lies at Fp1.
         for column, name in ((1, "S1_D1"), (11, "S1_D6"), (48, "S15_D14")):
-            assert raw.ch_names[column - 1] == f"{name} hbo"
-            assert raw.ch_names[N_HBO + column - 1] == f"{name} hbr"
+            assert raw.ch_names[2 * column - 2] == f"{name} hbo"
+            assert raw.ch_names[2 * column - 1] == f"{name} hbr"
 
     def test_source_detector_distance(self, raw):
         distances = source_detector_distances(raw.copy().pick("hbo").info)

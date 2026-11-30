@@ -3,7 +3,6 @@
 import warnings
 
 import numpy as np
-from mne import BaseEpochs
 from sklearn.base import BaseEstimator, TransformerMixin
 
 
@@ -24,9 +23,8 @@ class WindowedFeatureExtractor(BaseEstimator, TransformerMixin):
 
     Notes
     -----
-    Input must have shape ``(trials, chromophores, channels, timepoints)``. The
-    chromophore and channel dimensions are merged, so features are computed per
-    channel of each chromophore.
+    Input must have shape ``(trials, channels, timepoints)``. Features are
+    computed per channel.
     """
 
     def __init__(self, n_windows=6, features=None):
@@ -37,7 +35,8 @@ class WindowedFeatureExtractor(BaseEstimator, TransformerMixin):
         return self
 
     def transform(self, X):
-        X = ChannelMerger().transform(X)
+        if X.ndim != 3:
+            raise ValueError(f"X must be 3-dimensional, got {X.ndim}")
         n_samples, n_ch, n_time = X.shape
         windows = np.array_split(np.arange(n_time), self.n_windows)
         feats = []
@@ -155,80 +154,52 @@ class TimeCropper(TransformerMixin, BaseEstimator):
 
 
 class ChannelSplitter(TransformerMixin, BaseEstimator):
-    """Split fNIRS channels into a channel-type dimension.
+    """Split interleaved chromophores into their own dimension.
 
-    Channels are grouped by the type suffix in their names. For example,
-    ``S1_D1 hbo`` and ``S1_D1 hbr`` become the same channel in separate
-    chromophore groups. Every group must contain the same channels in the same
-    order.
+    Assumes channels are interleaved by chromophore, as MNE and this package
+    orders them: ``S1_D1 hbo, S1_D1 hbr, S1_D2 hbo, S1_D2 hbr, ...``.
 
     Parameters
     ----------
-    ch_names : sequence of str or None
-        Channel names for NumPy input. Names are read from MNE Epochs when
-        omitted.
-
-    Notes
-    -----
-    Input must be MNE Epochs or a NumPy array shaped ``(trials, channels,
-    timepoints)``. Output is a NumPy array shaped ``(trials, chromophores,
-    channels, timepoints)``.
+    n_chromophores : int
+        Number of chromophores per channel.
     """
 
-    def __init__(self, ch_names=None):
-        self.ch_names = ch_names
+    def __init__(self, n_chromophores=2):
+        self.n_chromophores = n_chromophores
 
     def fit(self, X, y=None):
-        """Validate and group channel names by type."""
-        if isinstance(X, BaseEpochs):
-            if self.ch_names is not None and list(self.ch_names) != X.ch_names:
-                raise ValueError("ch_names must match Epochs channel names and order")
-            ch_names = X.ch_names
-        elif self.ch_names is None:
-            raise ValueError("ch_names must be provided during fit")
-        else:
-            ch_names = self.ch_names
-        n_channels = len(X.ch_names) if isinstance(X, BaseEpochs) else X.shape[1]
-        if len(ch_names) != n_channels:
-            raise ValueError("Number of channel names must match X")
-        self.ch_names_ = np.asarray(ch_names)
-        self.ch_types_ = np.unique([name.split()[1] for name in self.ch_names_])
-        self.ch_masks_ = {
-            kind: np.array([name.split()[1] == kind for name in self.ch_names_])
-            for kind in self.ch_types_
-        }
-        base_names = self._channel_names(self.ch_types_[0])
-        for kind in self.ch_types_[1:]:
-            if self._channel_names(kind) != base_names:
-                raise AssertionError("Channel names must match across all types")
+        """Return the stateless fitted transformer."""
         return self
 
     def transform(self, X):
-        """Return data shaped as samples, types, channels, timepoints."""
-        if not hasattr(self, "ch_names_"):
-            raise RuntimeError("The transformer has not been fitted yet.")
-        if isinstance(X, BaseEpochs):
-            if X.ch_names != self.ch_names_.tolist():
-                raise ValueError("Epochs channel names and order differ from fit")
-            X = X.get_data(copy=True)
-        return np.stack(
-            [X[:, self.ch_masks_[kind], :] for kind in self.ch_types_], axis=1
-        )
+        """Move the chromophore of each channel into its own dimension.
 
-    def _channel_names(self, kind):
-        return [name.split()[0] for name in self.ch_names_[self.ch_masks_[kind]]]
+        Parameters
+        ----------
+        X : ndarray, shape (trials, channels * chromophores, timepoints)
+            Channels interleaved by chromophore.
+
+        Returns
+        -------
+        ndarray, shape (trials, chromophores, channels, timepoints)
+        """
+        if X.ndim != 3:
+            raise ValueError(f"X must be 3-dimensional, got {X.ndim}")
+        trials, n_channels, times = X.shape
+        if n_channels % self.n_chromophores:
+            raise ValueError(
+                f"{n_channels} channels do not split into "
+                f"{self.n_chromophores} chromophores"
+            )
+        X = X.reshape(trials, -1, self.n_chromophores, times)
+        return X.transpose(0, 2, 1, 3)
 
 
 class ChannelMerger(TransformerMixin, BaseEstimator):
-    """Merge a channel-type dimension back into the channel dimension.
+    """Merge a chromophore dimension back into interleaved channels.
 
-    The inverse of :class:`ChannelSplitter`, for estimators that expect a flat
-    channel axis. Channel names are not needed, so this is a plain reshape.
-
-    Notes
-    -----
-    Input shaped ``(trials, chromophores, channels, timepoints)`` becomes
-    ``(trials, chromophores * channels, timepoints)``.
+    The inverse of :class:`ChannelSplitter`.
     """
 
     def fit(self, X, y=None):
@@ -236,11 +207,21 @@ class ChannelMerger(TransformerMixin, BaseEstimator):
         return self
 
     def transform(self, X):
-        """Merge the chromophore dimension into the channel dimension."""
+        """Interleave the chromophores of each channel.
+
+        Parameters
+        ----------
+        X : ndarray, shape (trials, chromophores, channels, timepoints)
+
+        Returns
+        -------
+        ndarray, shape (trials, channels * chromophores, timepoints)
+            Channels ordered ``S1_D1 hbo, S1_D1 hbr, S1_D2 hbo, ...``.
+        """
         if X.ndim != 4:
             raise ValueError(f"X must be 4-dimensional, got {X.ndim}")
-        trials, chromophores, channels, times = X.shape
-        return X.reshape(trials, chromophores * channels, times)
+        trials, _, _, times = X.shape
+        return X.transpose(0, 2, 1, 3).reshape(trials, -1, times)
 
 
 class UnsqueezeLayer(TransformerMixin, BaseEstimator):

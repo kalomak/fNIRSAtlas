@@ -18,18 +18,16 @@ from braindecode.models import EEGNet
 from sklearn.pipeline import make_pipeline
 
 from fnirsatlas import Bnci2014FnirsMA, CrossSessionEvaluation, FNIRSClassification
-from fnirsatlas.pipelines import ChannelMerger
 
 # %%
 # Define the classifier
 # ---------------------
 #
-# Braindecode models expect ``(trials, channels, timepoints)``, so
-# ``ChannelMerger`` merges the chromophore dimension into the channels. The
-# kernel and pooling sizes are smaller than the Braindecode defaults.
+# Braindecode models take the paradigm's ``(trials, channels, timepoints)``
+# arrays directly. The kernel and pooling sizes are smaller than the
+# Braindecode defaults.
 
 pipeline = make_pipeline(
-    ChannelMerger(),
     EEGClassifier(
         module=EEGNet,
         module__kernel_length=16,

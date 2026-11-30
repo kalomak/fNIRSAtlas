@@ -17,7 +17,7 @@ from moabb.datasets.metadata.schema import (
 
 from .bids_base import BaseBIDSFNIRSDataset, get_bids_cache_root
 from .metadata import FnirsAcquisitionMetadata
-from .utils import extract_archive, paired_fnirs_channel_order
+from .utils import extract_archive
 
 # No paper yet: the data descriptor is under review, so this is the data DOI.
 DOI = "10.5281/zenodo.22911602"
@@ -162,8 +162,6 @@ class Klinkhammer2026FnirsME(BaseBIDSFNIRSDataset):
 
     def _load_raw(self, bids_path, subject):
         raw = _read_snirf_as_cw_amplitude(bids_path.fpath)
-        # SNIRF lists all 760 nm channels before all 850 nm channels.
-        raw.reorder_channels(paired_fnirs_channel_order(raw.ch_names))
         return raw
 
     @staticmethod

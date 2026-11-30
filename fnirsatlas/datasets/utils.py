@@ -67,19 +67,32 @@ def download_lock(directory) -> BaseFileLock:
     return FileLock(directory.parent / f"{directory.name}.lock")
 
 
-def paired_fnirs_channel_order(ch_names):
-    """Return fNIRS channel names with wavelengths adjacent for each pair.
+def paired_fnirs_order(ch_names):
+    """Return fNIRS channel names ordered ``S1_D1 760, S1_D1 850, S1_D2 760, ...``.
+
+    The wavelengths or chromophores of each source-detector group become
+    adjacent and sorted, e.g. ``hbo`` before ``hbr``. Groups keep their order
+    of first appearance.
 
     Examples
     --------
-    >>> paired_fnirs_channel_order(
-    ...     ["S1_D1 760", "S2_D1 760", "S1_D1 850", "S2_D1 850"]
-    ... )
-    ['S1_D1 760', 'S1_D1 850', 'S2_D1 760', 'S2_D1 850']
+    >>> paired_fnirs_order(["S1_D1 hbr", "S2_D1 hbo", "S1_D1 hbo", "S2_D1 hbr"])
+    ['S1_D1 hbo', 'S1_D1 hbr', 'S2_D1 hbo', 'S2_D1 hbr']
     """
-    pairs = list(dict.fromkeys(name.split()[0] for name in ch_names))
-    wavelengths = list(dict.fromkeys(name.split()[1] for name in ch_names))
-    return [f"{pair} {wavelength}" for pair in pairs for wavelength in wavelengths]
+    pairs = dict.fromkeys(name.split()[0] for name in ch_names)
+    kinds = sorted({name.split()[1] for name in ch_names})
+    return [f"{pair} {kind}" for pair in pairs for kind in kinds]
+
+
+def pair_fnirs_channels(raw):
+    """Order the fNIRS channels of ``raw`` as :func:`paired_fnirs_order` does.
+
+    Other channels move after the fNIRS channels, keeping their relative order.
+    """
+    picks = mne.pick_types(raw.info, meg=False, fnirs=True, exclude=[])
+    names = [raw.ch_names[pick] for pick in picks]
+    others = [name for name in raw.ch_names if name not in set(names)]
+    return raw.reorder_channels(paired_fnirs_order(names) + others)
 
 
 def homer_nirs_intensity(source):
@@ -316,6 +329,7 @@ def _annotations_after_end(raw: mne.io.BaseRaw) -> np.ndarray:
 
 def standardize_raw(raw, event_id, annotation_rename_map=None):
     """Standardize unprocessed raw to shared format."""
+    raw = pair_fnirs_channels(raw)
     _rename_annotations(raw, annotation_rename_map)
     late = _annotations_after_end(raw)
     if len(late):

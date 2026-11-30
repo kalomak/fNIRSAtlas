@@ -67,10 +67,15 @@ disables a check.
 
 ### Array conversion
 
-Without `return_epochs`:
+`paradigm.get_data()` returns NumPy arrays unless called with
+`return_epochs=True`. It:
 
-1. Converts epochs to an array of shape
-   `(n_epochs, n_chromophores, n_source_detector_groups, n_times)`, HbO first.
+1. Converts epochs to an array of shape `(n_epochs, n_channels, n_times)`.
+   Channels alternate HbO and HbR per source-detector group: `S1_D1 hbo`,
+   `S1_D1 hbr`, `S1_D2 hbo`, ... The pipeline step
+   {class}`fnirsatlas.pipelines.ChannelSplitter` reshapes it to
+   `(n_epochs, n_chromophores, n_source_detector_groups, n_times)` for models
+   that take chromophores as a separate dimension.
 2. Multiplies the array by the dataset's `unit_factor`, by default `1e6`.
 
 ## Configuration

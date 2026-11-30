@@ -28,7 +28,8 @@ X, y, metadata = paradigm.get_data(dataset, subjects=[1])
 # Inspect the arrays
 # ------------------
 #
-# ``X`` is a NumPy array shaped ``(trials, chromophores, channels, timepoints)``.
+# ``X`` is a NumPy array shaped ``(trials, channels, timepoints)``, alternating
+# hbo and hbr per channel.
 # ``metadata`` is a pandas DataFrame with the subject, session, and run of each
 # trial.
 

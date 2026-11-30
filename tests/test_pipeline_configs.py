@@ -24,7 +24,7 @@ OPTIONAL_IMPORTS = {"multirockethydra.py": "aeon"}
 
 def _toy_data():
     """Return what a paradigm emits, and labels."""
-    X = np.random.default_rng(0).normal(size=(12, 2, 4, 60))
+    X = np.random.default_rng(0).normal(size=(12, 8, 60))
     y = np.array(["left", "right"] * 6)
     return X, y
 

@@ -30,8 +30,7 @@ def raw():
 def test_raw_properties(raw):
     assert raw.info["sfreq"] == 10
     assert raw.ch_names == (
-        [f"{pair} hbo" for pair in CHANNEL_PAIRS]
-        + [f"{pair} hbr" for pair in CHANNEL_PAIRS]
+        [f"{pair} {kind}" for pair in CHANNEL_PAIRS for kind in ("hbo", "hbr")]
         + ["Stim"]
     )
     assert not np.allclose(raw.get_data(picks="hbo"), 0)

@@ -30,7 +30,7 @@ from fnirsatlas.datasets.preprocessing import (
     preprocess_fnirs,
     reject_by_annotation_step,
 )
-from fnirsatlas.pipelines.transformations import ChannelSplitter
+from fnirsatlas.datasets.utils import paired_fnirs_order
 
 log = logging.getLogger(__name__)
 
@@ -72,9 +72,18 @@ PREPROCESSING = {
 }
 
 
-def _split_chromophores(epochs):
-    """Return epoch data shaped as `(trials, chromophores, channels, timepoints)`."""
-    return ChannelSplitter().fit_transform(epochs)
+def _interleaved_data(epochs):
+    """Return epoch data, checking channels are interleaved by chromophore.
+
+    The order is ``S1_D1 hbo, S1_D1 hbr, S1_D2 hbo, ...``, so
+    :class:`~fnirsatlas.pipelines.ChannelSplitter` can split it by reshaping.
+    """
+    if epochs.ch_names != paired_fnirs_order(epochs.ch_names):
+        raise ValueError(
+            "Channels must alternate chromophores per source-detector group, "
+            f"got {epochs.ch_names}"
+        )
+    return epochs.get_data()
 
 
 class BaseFNIRS(BaseParadigm):
@@ -255,7 +264,7 @@ class BaseFNIRS(BaseParadigm):
     def _get_array_pipeline(
         self, return_epochs, return_raws, dataset, processing_pipeline
     ):
-        """Standard array pipeline + split chromophores > (n, ctypes, cgroups, t)"""
+        """Standard array pipeline, checking the chromophore order."""
         pipeline = super()._get_array_pipeline(
             return_epochs, return_raws, dataset, processing_pipeline
         )
@@ -263,7 +272,7 @@ class BaseFNIRS(BaseParadigm):
             return pipeline
         return pipeline.set_params(
             get_data=NamedFunctionTransformer(
-                _split_chromophores, display_name="Epochs to Chromophore Array"
+                _interleaved_data, display_name="Epochs to Array"
             )
         )
 

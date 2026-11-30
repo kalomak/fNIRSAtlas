@@ -102,7 +102,7 @@ Loads all sessions for one subject. Must return:
 - `_make_raw(data, ch_names, ch_types, sfreq, montage)` — creates `RawArray`
 - `_make_stim_raw(n_times, sfreq, samples, labels)` — creates stim channel
 - `_populate_fnirs_metadata(raw, default_wavelengths=None)` — populates required fNIRS channel metadata
-- `_standardize_raw(raw)` — standardizes event annotations and ensures a stim channel exists
+- `_standardize_raw(raw)` — required for every raw. Pairs fNIRS channels (`S1_D1 hbo, S1_D1 hbr, ...`), standardizes event annotations and ensures a stim channel exists
 - `_single_run_session(raw)` / `_add_run(sessions, key, raw)` — wraps in session/run dict
 - Channel types: `"hbo"`, `"hbr"`, `"stim"` (or `"fnirs_cw_amplitude"` for raw intensity)
 - Channel names: `"S{x}_D{y} hbo"` / `"S{x}_D{y} hbr"` convention

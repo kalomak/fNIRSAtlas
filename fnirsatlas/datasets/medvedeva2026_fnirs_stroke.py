@@ -17,7 +17,7 @@ from moabb.datasets.metadata.schema import (
 
 from .base import BaseFNIRSDataset
 from .metadata import FnirsAcquisitionMetadata
-from .utils import extract_archive, paired_fnirs_channel_order
+from .utils import extract_archive
 
 URL = "https://ndownloader.figshare.com/files/60210935"
 CODE = "Medvedeva2026FnirsStroke"
@@ -200,8 +200,6 @@ class Medvedeva2026FnirsStroke(BaseFNIRSDataset):
                 "ignore", message=".*does not conform to MNE naming conventions.*"
             )
             raw = mne.io.read_raw_fif(source, preload=True, verbose=False)
-        # Some channel pairs store 850 nm before 760 nm.
-        raw.reorder_channels(paired_fnirs_channel_order(raw.ch_names))
         labels = [
             _label(FLASH_SIDES[flash], target) for flash in raw.annotations.description
         ]

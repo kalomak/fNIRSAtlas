@@ -3,7 +3,7 @@
 from aeon.classification.convolution_based import MultiRocketHydraClassifier
 from sklearn.pipeline import make_pipeline
 
-from fnirsatlas.pipelines import AeonClassifier, ChannelMerger, StandardScalerND
+from fnirsatlas.pipelines import AeonClassifier, StandardScalerND
 
 PIPELINE = {
     "name": "MultiRocketHydra",
@@ -13,7 +13,6 @@ PIPELINE = {
         "aeonclassifier__estimator__n_groups": [8, 16, 64, 128],
     },
     "pipeline": make_pipeline(
-        ChannelMerger(),
         StandardScalerND(),
         AeonClassifier(MultiRocketHydraClassifier()),
     ),
