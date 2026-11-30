@@ -33,7 +33,7 @@ class TestRealSubjectData:
         assert raw.info["sfreq"] == pytest.approx(50.0)
         assert len(mne.pick_types(raw.info, fnirs="fnirs_cw_amplitude")) == 102
         assert raw.get_channel_types().count("stim") == 1
-        assert raw.ch_names[:2] == ["S1_D1 690", "S1_D17 690"]
+        assert raw.ch_names[:3] == ["S1_D1 690", "S1_D1 830", "S1_D17 690"]
         # The montage replaces the 2D SNIRF layout.
         locs = np.array([ch["loc"][:3] for ch in raw.info["chs"][:102]])
         assert np.ptp(locs[:, 2]) > 0.01

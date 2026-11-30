@@ -21,7 +21,6 @@ from .metadata import FnirsAcquisitionMetadata
 from .preprocessing import _crop_leading_clipped_samples
 from .utils import (
     deduplicate_annotations,
-    paired_fnirs_channel_order,
     snap_raw_sfreq,
 )
 
@@ -208,7 +207,6 @@ class BaseLewis2024Fnirs(BaseFNIRSDataset):
             )
             raw = mne.io.read_raw_snirf(source, preload=True, verbose=False)
         raw.set_montage(cls._load_montage_from_json(MONTAGE_PATH)[0])
-        raw.reorder_channels(paired_fnirs_channel_order(raw.ch_names))
         raw = snap_raw_sfreq(raw, SFREQ_STEP, SFREQ_RTOL)
         raw = _crop_leading_clipped_samples(raw, floor=BRITE_FLOOR)
         # Each SNIRF file stores every stim group twice (stim1 and stim01).

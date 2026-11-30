@@ -16,7 +16,7 @@ from moabb.datasets.metadata.schema import (
 
 from .base import BaseFNIRSDataset
 from .metadata import FnirsAcquisitionMetadata
-from .utils import extract_archive, paired_fnirs_channel_order
+from .utils import extract_archive
 
 URL = "https://ndownloader.figshare.com/files/52711946"
 CODE = "Akhter2024FnirsGrip"
@@ -144,7 +144,6 @@ class Akhter2024FnirsGrip(BaseFNIRSDataset):
         raw = mne.io.read_raw_snirf(snirf_path, preload=True, verbose=False)
         label_path = snirf_path.parents[1] / "filtered_labelled" / f"oxy{subject}.csv"
         raw.set_annotations(self._read_annotations(label_path, raw.info["sfreq"]))
-        raw.reorder_channels(paired_fnirs_channel_order(raw.ch_names))
         return self._single_run_session(self._standardize_raw(raw))
 
     @staticmethod

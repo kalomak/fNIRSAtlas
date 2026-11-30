@@ -16,7 +16,7 @@ from moabb.datasets.metadata.schema import (
 
 from .base import BaseFNIRSDataset
 from .metadata import FnirsAcquisitionMetadata
-from .utils import extract_archive, paired_fnirs_channel_order
+from .utils import extract_archive
 
 URL = "https://zenodo.org/api/records/5147920/files/nirs_data.zip/content"
 CODE = "Guerin2023FnirsME"
@@ -169,7 +169,6 @@ class Guerin2023FnirsME(BaseFNIRSDataset):
             zip(self.data_path(subject), TASKS.values(), strict=True)
         ):
             raw = mne.io.read_raw_snirf(source, preload=True, verbose=False)
-            raw.reorder_channels(paired_fnirs_channel_order(raw.ch_names))
             raw.set_annotations(_task_annotations(raw.annotations, label, source))
             self._add_run(sessions, "0fnirs", self._standardize_raw(raw), str(run))
         return sessions
