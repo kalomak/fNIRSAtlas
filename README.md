@@ -5,6 +5,9 @@
 [![PyPI](https://img.shields.io/pypi/v/fnirsatlas)](https://pypi.org/project/fnirsatlas/)
 [![arXiv](https://img.shields.io/badge/arXiv-2611.10082-b31b1b)](https://arxiv.org/abs/2611.10082)
 
+> [!NOTE]
+> Development has moved to the [`v2` branch](https://github.com/kalomak/fNIRSAtlas/tree/v2): more datasets, evaluations and MOABB integration.
+
 fNIRSAtlas is a Python package for parsing, preprocessing, and classifying fNIRS datasets with a unified, extensible structure. It provides the largest fNIRS benchmark with multiple suites (motor, Mental Arithmetic (MA), Motor Imagery (MI), Emotion, MISC) and fully automatic pipeline from raw data to classification. The processed data can be easily exported with no dependencies.
 
 ## Table of Contents
