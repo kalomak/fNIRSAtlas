@@ -30,7 +30,7 @@ pip install --pre "fnirsatlas[dl]"            # native PyTorch models
 For development, install from source with [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone -b v2 https://github.com/kalomak/fNIRSAtlas.git
+git clone https://github.com/kalomak/fNIRSAtlas.git
 cd fNIRSAtlas
 uv sync --all-extras
 ```
