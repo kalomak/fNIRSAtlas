@@ -14,7 +14,8 @@ description: Add and validate fNIRS datasets in fnirsatlas.
     - `hardware`: specific model. If the paper does not name it, check metadata, raw file headers, etc.
     - `documentation.license`: from the repository record.
     - `documentation.doi`: paper DOI. Data DOI only if there is no paper.
-    - Docstring: title line, short task description, `Notes` with exclusions, `References`.
+    - Docstring: title line, short task description, `Notes`, `References`.
+        - `Notes`: excluded fNIRS data (subjects, runs, trials, channels). Not derivatives or other modalities.
 - Paper's classification accuracy, if any, in `performance`, for step 6.
 
 ## 2. Inspect the data
@@ -110,7 +111,8 @@ Loads all sessions for one subject. Must return:
 **For `BaseBIDSFNIRSDataset`**: Override `_get_single_subject_data()` only if you need custom annotation/stim handling. The base class reads SNIRF files automatically.
 
 This part is where most hard parsing decisions are made, therefore use verbose
-comment style, e.g.:
+comment style. Values inferred from the data, e.g. undocumented marker codes, get a comment
+at the code that uses them saying how they were found or checked. Example:
 
 ```python
 # ...
@@ -240,7 +242,7 @@ If accuracy is far below the paper, check in order:
 - Dataset basics. What was the objective of the study? How are we using it?
     - So e.g. the objective was to test BCI with clinical vs healthy population, we only use healthy. Or the study was aimed at studying dyads but we only use the recordings to study finger tapping.
 - If something differs from expectations.
-- Exclusion decisions should be documented as comments, see `../../fnirsatlas/datasets/klein2026_fnirs_motion.py` for an example.
+- Exclusions: listed in `Notes`, reasons as comments at the exclusion code, see `../../fnirsatlas/datasets/klein2026_fnirs_motion.py`.
 - Smoke check results (vs expectations).
 - Interval selection logic.
 - Automated checks outputs.
