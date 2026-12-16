@@ -664,7 +664,42 @@ def resample_raw(raw, sfreq=None):
     return raw.resample(sfreq, verbose=False)
 
 
-def interpolate_bads_step(method=interpolate_dist):
+def robust_scale_array(X, enabled=False):
+    """Scale each channel by its median and interquartile range.
+
+    The statistics are computed over all epochs and times of one run, so the
+    scaling is transductive: test runs are scaled with their own statistics.
+
+    Parameters
+    ----------
+    X : np.ndarray
+        Epochs of one run, shape ``(n_epochs, n_channels, n_times)``.
+    enabled : bool
+        ``False`` returns ``X`` unchanged.
+    """
+    if not enabled:
+        return X
+    median = np.median(X, axis=(0, 2), keepdims=True)
+    q25, q75 = np.percentile(X, [25, 75], axis=(0, 2), keepdims=True)
+    return (X - median) / (q75 - q25)
+
+
+def clamp_array(X, value=None):
+    """Clip ``X`` to ``[-value, value]``. ``None`` returns ``X`` unchanged."""
+    if value is None:
+        return X
+    return np.clip(X, -value, value)
+
+
+def scale_array(robust_scale=False, clamp=None):
+    """Construct the array scaling pipeline: robust scaling, then clamping."""
+    return make_pipeline(
+        _step(robust_scale_array, "Robust Scale", enabled=robust_scale),
+        _step(clamp_array, "Clamp", value=clamp),
+    )
+
+
+def interpolate_bads_step(method):
     """Pipeline step replacing bad fNIRS channels per epoch.
 
     In each epoch, every wavelength or chromophore of each source-detector
@@ -741,14 +776,12 @@ def _interpolate_bad_channels_per_epoch(
     return epochs
 
 
-def drop_bad_epochs_step(max_bad_fraction=0.5, min_good_pairs=8):
+def drop_bad_epochs_step(max_bad_fraction=None, min_good_pairs=None):
     """Pipeline step dropping epochs with too many bad fNIRS channels.
 
     An epoch is dropped when its fraction of bad channels exceeds
     ``max_bad_fraction`` and fewer than ``min_good_pairs`` source-detector
-    pairs have no bad channel. The defaults are very lenient to keep as much
-    data as possible. The default ``min_good_pairs`` is about the smallest
-    montage among the benchmark datasets.
+    pairs have no bad channel.
 
     A channel is bad in an epoch when it is in ``info["bads"]`` or a
     channel-specific ``BAD_`` annotation of its source-detector group overlaps
@@ -863,20 +896,25 @@ def _step(func, display_name, **kw_args):
 
 
 def preprocess_fnirs(
+    *,
+    ppf,
+    l_freq,
+    h_freq,
+    quality_window,
     short_channel_threshold=None,
-    flat_threshold=1e-6,
-    snr_threshold=10.0,
-    sci_threshold=0.5,
-    psp_threshold=0.02,
-    quality_window=10.0,
-    tddr=True,
-    ppf=6.0,
-    l_freq=0.01,
-    h_freq=0.1,
+    flat_threshold=None,
+    snr_threshold=None,
+    sci_threshold=None,
+    psp_threshold=None,
+    tddr=False,
     resample=None,
     max_std=None,
 ):
-    """Construct the fNIRS signal preprocessing pipeline."""
+    """Construct the fNIRS signal preprocessing pipeline.
+
+    A ``None`` threshold or ``False`` disables a step. See
+    ``docs/preprocessing.md`` for the steps.
+    """
     steps = [
         _step(mark_bad_segments_by_invalid_values, "Invalid Value Check"),
         _step(

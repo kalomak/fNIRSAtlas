@@ -111,15 +111,15 @@ def test_raw_pipeline_combines_dataset_and_paradigm_options(monkeypatch, options
     # Dataset options replace the paradigm arguments of the same name.
     assert received == {
         "short_channel_threshold": 0.015,
-        "flat_threshold": 1e-6,
+        "flat_threshold": None,
         "snr_threshold": 10,
         "sci_threshold": 0.2,
-        "psp_threshold": 0.02,
+        "psp_threshold": None,
         "quality_window": 10.0,
         "tddr": False,
         "ppf": 5.0,
         "l_freq": 0.01,
-        "h_freq": 0.1,
+        "h_freq": 0.5,
         "resample": 5.0,
         **options,
     }
@@ -381,3 +381,15 @@ def test_paradigm_returns_interleaved_chromophores():
     paradigm = FNIRSClassification(preprocessing={"tddr": False}, channels=blocked)
     with pytest.raises(ValueError, match="must alternate"):
         paradigm.get_data(dataset=dataset, subjects=[1])
+
+
+def test_clamp_clips_arrays():
+    dataset = PreprocessingDataset()
+    X = FNIRSClassification().get_data(dataset=dataset, subjects=[1])[0]
+    clamp = np.median(np.abs(X))
+
+    X_clamped = FNIRSClassification(preprocessing={"clamp": clamp}).get_data(
+        dataset=dataset, subjects=[1]
+    )[0]
+
+    np.testing.assert_array_equal(X_clamped, np.clip(X, -clamp, clamp))

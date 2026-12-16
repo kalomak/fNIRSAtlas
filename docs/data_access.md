@@ -45,29 +45,29 @@ raw = recordings[1]["0fnirs"]["0"]  # subject/session/run
 from moabb.datasets.bids_interface import StepType
 from moabb.datasets.preprocessing import FixedPipeline
 
-from fnirsatlas.datasets.preprocessing import interpolate_bads_step, preprocess_fnirs
+from fnirsatlas.datasets.preprocessing import (
+    interpolate_bads_step,
+    interpolate_dist,
+    preprocess_fnirs,
+)
 
 pipeline = FixedPipeline(
     [
         (
             StepType.RAW,
             preprocess_fnirs(
-                sci_threshold=0.5,
-                tddr=True,
+                short_channel_threshold=0.015,
                 ppf=6.0,
                 l_freq=0.01,
-                h_freq=0.1,
+                h_freq=0.5,
+                quality_window=10.0,
             ),
         ),
         # Optional. Replaces bad channels instead of only marking them.
-        (StepType.RAW, interpolate_bads_step()),
+        (StepType.RAW, interpolate_bads_step(interpolate_dist)),
     ]
 )
 
 recordings = dataset.get_data(subjects=[1], process_pipeline=pipeline)
 raw = recordings[1]["0fnirs"]["0"]  # subject/session/run
 ```
-
-The output has the same subject/session/run structure and contains processed
-continuous `Raw` objects with their annotations attached.
-

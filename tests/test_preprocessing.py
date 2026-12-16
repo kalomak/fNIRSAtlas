@@ -26,7 +26,11 @@ from fnirsatlas.datasets.preprocessing import (
     mark_bad_segments_by_sci,
     mark_bad_segments_by_snr,
     preprocess_fnirs,
+    scale_array,
 )
+
+# Signal options of preprocess_fnirs.
+SIGNAL = {"ppf": 6.0, "l_freq": 0.01, "h_freq": 0.5, "quality_window": 10.0}
 
 
 def test_mark_bad_segments_by_hampel():
@@ -263,11 +267,36 @@ def test_beer_lambert_law_uses_three_cm_when_distances_are_missing(caplog):
 
 
 @pytest.mark.parametrize(
-    "option", [{"snr_threshold": 40}, {"max_std": {"hbo": 0.75, "hbr": 0.25}}]
+    "option",
+    [
+        {"snr_threshold": 40},
+        {"max_std": {"hbo": 0.75, "hbr": 0.25}},
+    ],
 )
 def test_preprocessing_options_change_the_pipeline_digest(option):
     """MOABB keys its epoch cache on the pipeline repr, so options must show there."""
-    assert get_digest(preprocess_fnirs()) != get_digest(preprocess_fnirs(**option))
+    assert get_digest(preprocess_fnirs(**SIGNAL)) != get_digest(
+        preprocess_fnirs(**{**SIGNAL, **option})
+    )
+
+
+@pytest.mark.parametrize("option", [{"robust_scale": True}, {"clamp": 1.0}])
+def test_array_scaling_options_change_the_pipeline_digest(option):
+    assert get_digest(scale_array()) != get_digest(scale_array(**option))
+
+
+def test_scale_array_robust_scales_each_channel_then_clamps():
+    rng = np.random.default_rng(0)
+    X = rng.normal(5.0, [[[1.0], [10.0]]], size=(20, 2, 50))
+
+    scaled = scale_array(robust_scale=True).fit_transform(X)
+    clamped = scale_array(robust_scale=True, clamp=1.0).fit_transform(X)
+
+    np.testing.assert_allclose(np.median(scaled, axis=(0, 2)), 0, atol=1e-12)
+    q25, q75 = np.percentile(scaled, [25, 75], axis=(0, 2))
+    np.testing.assert_allclose(q75 - q25, 1)
+    np.testing.assert_array_equal(clamped, np.clip(scaled, -1.0, 1.0))
+    np.testing.assert_array_equal(scale_array().fit_transform(X), X)
 
 
 def _noisy_segment_raw() -> mne.io.RawArray:
@@ -282,8 +311,7 @@ def _noisy_segment_raw() -> mne.io.RawArray:
 
 def test_std_check_annotates_segments_of_good_channels_above_the_limit():
     pipeline = preprocess_fnirs(
-        snr_threshold=None,
-        tddr=False,
+        ppf=6.0,
         l_freq=None,
         h_freq=None,
         max_std={"hbo": 0.75, "hbr": 0.25},
@@ -475,7 +503,16 @@ def test_coupling_checks_skip_sampling_without_cardiac_band(check, caplog):
 
 
 def test_preprocess_fnirs_cw_pipeline():
-    out = preprocess_fnirs(short_channel_threshold=0.02).fit_transform(_cw_raw())
+    pipeline = preprocess_fnirs(
+        **{**SIGNAL, "h_freq": 0.1},
+        short_channel_threshold=0.02,
+        snr_threshold=10.0,
+        sci_threshold=0.5,
+        psp_threshold=0.02,
+        tddr=True,
+    )
+
+    out = pipeline.fit_transform(_cw_raw())
 
     assert out.get_channel_types() == ["hbo", "hbr"] * 5
     assert not any(name.startswith("S6_D6") for name in out.ch_names)

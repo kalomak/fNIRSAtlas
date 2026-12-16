@@ -1,4 +1,4 @@
-"""Print a compact quality table, one row per dataset, using default paradigm thresholds.
+"""Print a compact quality table, one row per dataset, using QUALITY_PREPROCESSING.
 
 Per-channel metrics are cached in ``<results>/quality/<code>.csv.gz``, one row
 per channel and run, with the run ``duration`` in seconds. Subjects missing from the cache are computed and appended.
@@ -43,6 +43,7 @@ from fnirsatlas.datasets.preprocessing import (
     windowed_snr,
 )
 from fnirsatlas.paradigms import FNIRSClassification
+from fnirsatlas.paradigms.fnirs import QUALITY_PREPROCESSING
 
 logger = logging.getLogger(__name__)
 
@@ -221,7 +222,7 @@ def run_rows(raw, pipeline, paradigm):
 
 def _compute_subjects(dataset, subjects):
     """Per-channel rows of every run of the given subjects."""
-    paradigm = FNIRSClassification()
+    paradigm = FNIRSClassification(preprocessing=QUALITY_PREPROCESSING)
     paradigm.prepare_process(dataset)
     pipeline = paradigm._get_raw_pipelines()[0]
     rows = []

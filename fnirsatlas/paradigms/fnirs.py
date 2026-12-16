@@ -29,6 +29,7 @@ from fnirsatlas.datasets.preprocessing import (
     load_data_step,
     preprocess_fnirs,
     reject_by_annotation_step,
+    scale_array,
 )
 from fnirsatlas.datasets.utils import paired_fnirs_order
 
@@ -49,26 +50,45 @@ DEFAULT_SCORING = {
 PREPROCESSING = {
     # Source-detector distance in meters below which a channel is removed.
     "short_channel_threshold": 0.015,
-    # Largest relative standard deviation of a flat window.
-    "flat_threshold": 1e-6,
+    # Largest relative standard deviation of a flat window. None disables.
+    "flat_threshold": None,
     # Required CW amplitude SNR, scalp coupling index and cardiac peak spectral
-    # power per window.
+    # power per window. None disables.
+    "snr_threshold": None,
+    "sci_threshold": None,
+    "psp_threshold": None,
+    # Window length in seconds of the flat, SNR, SCI and PSP checks.
+    "quality_window": 10.0,
+    # Temporal derivative distribution repair.
+    "tddr": False,
+    # Partial pathlength factor of the modified Beer-Lambert law.
+    "ppf": 6.0,
+    # Median and interquartile range scaling per run. Arrays only, not
+    # returned epochs or raws.
+    "robust_scale": False,
+    # Clip arrays to [-clamp, clamp], in µM or, after robust scaling,
+    # interquartile ranges. Arrays only. None disables.
+    "clamp": None,
+    # Epochs with a larger fraction of bad channels and fewer good pairs are
+    # dropped. None keeps every epoch. See drop_bad_epochs_step.
+    "max_bad_fraction": None,
+    "min_good_pairs": None,
+    # Replaces bad channels per epoch. See interpolate_bads_step.
+    "interpolate_bads": interpolate_dist,
+}
+
+# Quality checks, motion correction and bad-epoch dropping. Pass as
+# ``preprocessing=QUALITY_PREPROCESSING``. See docs/preprocessing.md.
+QUALITY_PREPROCESSING = {
+    "flat_threshold": 1e-6,
     "snr_threshold": 10.0,
     "sci_threshold": 0.5,
     # Lenient, PHOEBE uses 0.1. See docs/preprocessing.md.
     "psp_threshold": 0.02,
-    # Window length in seconds of the flat, SNR, SCI and PSP checks.
-    "quality_window": 10.0,
-    # Temporal derivative distribution repair.
     "tddr": True,
-    # Partial pathlength factor of the modified Beer-Lambert law.
-    "ppf": 6.0,
-    # Epochs with a larger fraction of bad channels and fewer good pairs are
-    # dropped. See drop_bad_epochs_step.
+    # Very lenient, keeps as much data as possible.
     "max_bad_fraction": 0.5,
     "min_good_pairs": 8,
-    # Replaces bad channels per epoch. See interpolate_bads_step.
-    "interpolate_bads": interpolate_dist,
 }
 
 
@@ -129,7 +149,7 @@ class BaseFNIRS(BaseParadigm):
 
     def __init__(
         self,
-        filters=([0.01, 0.1],),
+        filters=([0.01, 0.5],),
         events=None,
         tmin=0.0,
         tmax=None,
@@ -264,17 +284,24 @@ class BaseFNIRS(BaseParadigm):
     def _get_array_pipeline(
         self, return_epochs, return_raws, dataset, processing_pipeline
     ):
-        """Standard array pipeline, checking the chromophore order."""
+        """Standard array pipeline, checking the chromophore order, then scaling."""
         pipeline = super()._get_array_pipeline(
             return_epochs, return_raws, dataset, processing_pipeline
         )
         if pipeline is None:
             return pipeline
-        return pipeline.set_params(
+        pipeline.set_params(
             get_data=NamedFunctionTransformer(
                 _interleaved_data, display_name="Epochs to Array"
             )
         )
+        options = self.options(dataset)
+        scaling = [name for name, _ in pipeline.steps].index("scaling")
+        pipeline.steps.insert(
+            scaling + 1,
+            ("scale_array", scale_array(options["robust_scale"], options["clamp"])),
+        )
+        return pipeline
 
     def is_valid(self, dataset):
         return (
