@@ -50,6 +50,7 @@ from .rybar2025_fnirs import Rybar2025FnirsFrontal, Rybar2025FnirsTemporal
 from .shadaydeh2025_fnirs_hyperscanning import Shadaydeh2025FnirsHyperscanning
 from .shader2021_fnirs_speech import Shader2021FnirsSpeech
 from .shin2016_fnirs import Shin2016FnirsMA, Shin2016FnirsMI
+from .shin2017_fnirs_ternary import Shin2017FnirsTernary
 from .shin2018_fnirs import Shin2018FnirsNBack, Shin2018FnirsWG
 from .shin2018_fnirs_ternary import Shin2018FnirsTernary
 from .shin2018b_fnirs_ma import Shin2018bFnirsMA
@@ -106,6 +107,7 @@ BENCHMARK_DATASETS = (
     Shin2018FnirsNBack,
     Shin2018FnirsWG,
     Shin2018bFnirsMA,
+    Shin2017FnirsTernary,
     Shin2018FnirsTernary,
     Yi2025FnirsMI,
     Yucel2014FnirsMotion,
@@ -210,6 +212,7 @@ __all__ = [
     "Shader2021FnirsSpeech",
     "Shin2016FnirsMA",
     "Shin2016FnirsMI",
+    "Shin2017FnirsTernary",
     "Shin2018FnirsNBack",
     "Shin2018FnirsTernary",
     "Shin2018FnirsWG",

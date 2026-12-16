@@ -54,6 +54,7 @@ from .datasets.rybar2025_fnirs import Rybar2025FnirsFrontal, Rybar2025FnirsTempo
 from .datasets.shadaydeh2025_fnirs_hyperscanning import Shadaydeh2025FnirsHyperscanning
 from .datasets.shader2021_fnirs_speech import Shader2021FnirsSpeech
 from .datasets.shin2016_fnirs import Shin2016FnirsMA, Shin2016FnirsMI
+from .datasets.shin2017_fnirs_ternary import Shin2017FnirsTernary
 from .datasets.shin2018_fnirs import Shin2018FnirsNBack, Shin2018FnirsWG
 from .datasets.shin2018_fnirs_ternary import Shin2018FnirsTernary
 from .datasets.shin2018b_fnirs_ma import Shin2018bFnirsMA
@@ -153,6 +154,7 @@ __all__ = [
     "Shader2021FnirsSpeech",
     "Shin2016FnirsMA",
     "Shin2016FnirsMI",
+    "Shin2017FnirsTernary",
     "Shin2018FnirsNBack",
     "Shin2018FnirsTernary",
     "Shin2018FnirsWG",
