@@ -47,6 +47,7 @@ class Herff2014FnirsWorkload(BaseFNIRSDataset):
 
     Notes
     -----
+    Not in the default benchmark: the data cannot be downloaded automatically.
     The 10 s relax trials in the source data are not loaded as a class.
     The source files require registration at the distributor.
 

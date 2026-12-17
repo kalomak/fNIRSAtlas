@@ -5,7 +5,6 @@ import numpy as np
 import pytest
 
 from fnirsatlas.datasets.herff2014_fnirs_workload import Herff2014FnirsWorkload
-from fnirsatlas.paradigms import FNIRSClassification
 
 SUBJECTS = list(range(1, 11))
 CHANNEL_PAIRS = [
@@ -23,13 +22,6 @@ CHANNEL_PAIRS = [
 @pytest.fixture(scope="module")
 def raw():
     return Herff2014FnirsWorkload().get_data(subjects=[1])[1]["0fnirs"]["0"]
-
-
-def test_dataset_is_registered():
-    assert any(
-        isinstance(dataset, Herff2014FnirsWorkload)
-        for dataset in FNIRSClassification().datasets
-    )
 
 
 @pytest.mark.data

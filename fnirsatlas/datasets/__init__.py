@@ -49,7 +49,6 @@ BENCHMARK_DATASETS = (
     Cockx2023FnirsME,
     Gao2023FnirsSqueezing,
     Guevara2024FnirsParkinson,
-    Herff2014FnirsWorkload,
     Huang2021FnirsWorkload,
     Klinkhammer2026FnirsME,
     Luke2021FnirsTapping,
