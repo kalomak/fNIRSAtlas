@@ -182,6 +182,7 @@ class Rybar2025FnirsFrontal(_Rybar2025Fnirs):
 
     Notes
     -----
+    Not in the default benchmark: no decodable signal.
     The authors excluded subject 5 from their fNIRS analysis because most
     channels failed the scalp coupling index check. Subjects 2-12 saw the same
     order of concepts and mental tasks.
@@ -227,6 +228,7 @@ class Rybar2025FnirsTemporal(_Rybar2025Fnirs):
 
     Notes
     -----
+    Not in the default benchmark: no decodable signal.
     The authors excluded subject 12 from their fNIRS analysis because most
     channels failed the scalp coupling index check. Subjects 2-12 saw the same
     order of concepts and mental tasks.

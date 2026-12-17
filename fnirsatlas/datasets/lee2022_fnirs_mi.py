@@ -52,6 +52,7 @@ class Lee2022FnirsMI(BaseFNIRSDataset):
 
     Notes
     -----
+    Not in the default benchmark: no decodable signal.
     No publication describes the dataset. Facts are from the OpenNeuro
     record and its files.
     The fNIRS signal is read as HbO and HbR in mmol/l from columns labelled
