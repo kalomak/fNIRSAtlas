@@ -21,7 +21,8 @@ from .utils import extract_archive
 URL = "https://ndownloader.figshare.com/files/52711946"
 CODE = "Akhter2024FnirsGrip"
 DOI = "10.3390/s24103040"
-SUBJECTS = list(range(1, 21))
+# The SNIRF files of subjects 12, 19 and 20 are identical to those of 3, 2 and 15.
+SUBJECTS = [subject for subject in range(1, 21) if subject not in (12, 19, 20)]
 EVENTS = {"rest": 1, "hand_grip": 2}
 # SNIRF time vector. The paper rounds it to 10.1725 Hz.
 SFREQ = 10.172526
@@ -38,6 +39,7 @@ class Akhter2024FnirsGrip(BaseFNIRSDataset):
 
     Notes
     -----
+    Subjects 12, 19 and 20 duplicate earlier subjects and are excluded.
     The initial and final 30 s baseline rests are excluded. The supplied
     processed HbO/HbR data are not used. Rest onsets are shifted 5 s into each
     20 s rest block to center the epoch.

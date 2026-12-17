@@ -8,7 +8,6 @@ from fnirsatlas.datasets.akhter2024_fnirs_grip import Akhter2024FnirsGrip
 
 pytestmark = pytest.mark.data
 
-SUBJECTS = list(range(1, 21))
 SFREQ = 10.17252604166667
 
 
@@ -49,7 +48,7 @@ def test_rest_onsets_are_shifted_into_rest_period(tmp_path):
     assert annotations.duration.tolist() == [10] * 20
 
 
-@pytest.mark.parametrize("subject", SUBJECTS)
+@pytest.mark.parametrize("subject", Akhter2024FnirsGrip().subject_list)
 def test_all_subjects_load(subject):
     data = Akhter2024FnirsGrip().get_data(subjects=[subject])
     raw = data[subject]["0fnirs"]["0"]
