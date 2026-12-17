@@ -107,9 +107,7 @@ class Khan2026FnirsFinger(BaseFNIRSDataset):
             country="NO",
             repository="figshare",
             data_url="https://figshare.com/s/6298861b1dc6be936d73?file=59576999",
-            # The unlisted figshare record states no license. The article is
-            # CC BY 4.0.
-            license="unknown",
+            license="CC BY 4.0",
             publication_year=2026,
         ),
         # Median of 3 runs. Subjects have 1-6 runs, 1035 trials in total.
